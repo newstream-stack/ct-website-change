@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { useAsyncData } from '../hooks/useAsyncData';
 import { getMe } from '../api/member';
@@ -68,15 +68,12 @@ function EpaperReader() {
   const [pageIndex, setPageIndex] = useState(0);
   const [zoom, setZoom] = useState(MIN_ZOOM);
 
-  useEffect(() => {
-    if (selectedIssueNumber === null && issues.length > 0) {
-      setSelectedIssueNumber(issues[0].issueNumber);
-    }
-  }, [issues, selectedIssueNumber]);
+  // 還沒選過就看最新一期
+  const activeIssueNumber = selectedIssueNumber ?? issues[0]?.issueNumber ?? null;
 
   const { data: issue, error: issueError, isLoading: issueLoading, reload: reloadIssue } = useAsyncData(
-    `epaper-issue:${selectedIssueNumber}`,
-    (signal) => selectedIssueNumber === null ? Promise.resolve(null) : getIssue(selectedIssueNumber, { signal }),
+    `epaper-issue:${activeIssueNumber}`,
+    (signal) => activeIssueNumber === null ? Promise.resolve(null) : getIssue(activeIssueNumber, { signal }),
     null,
   );
 

@@ -78,7 +78,6 @@ export async function logout(options?: ApiRequestOptions): Promise<void> {
     ? Promise.resolve()
     : apiPost<void>('/api/auth/logout', undefined, options).catch(() => undefined);
   clearAllAuthStorage();
-  window.dispatchEvent(new CustomEvent('auth:expired'));
   broadcastLogout();
   await request;
 }
@@ -91,5 +90,4 @@ export function getStoredUser(): AuthUser | null {
 // clears it once the tab/browser closes.
 export function saveSession(response: AuthResponse, remember = false): void {
   saveAuthSession(response.token, response.user, remember);
-  window.dispatchEvent(new CustomEvent('auth:changed'));
 }

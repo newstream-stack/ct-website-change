@@ -4,10 +4,11 @@ import { createPortal } from 'react-dom';
 import { createPaymentMethodSession, getMe, getMemberStats, getDonations, getBillingHistory, updateMe } from '../api/member';
 import { getOrders } from '../api/orders';
 import { getSavedArticles, removeSavedArticle } from '../api/savedArticles';
-import type { Member, MemberStats, DonationRecord, SubscriptionRecord } from '../types/member';
-import type { NewsItem, Order } from '../types';
+import type { Member } from '../types/member';
+import type { Order } from '../types';
 import { getSafeExternalUrl, redirectToExternalUrl } from '../utils/navigation';
 import AsyncPageState from '../components/AsyncPageState';
+import { useAsyncData } from '../hooks/useAsyncData';
 
 interface MemberDashboardProps {
   goToCategory: (cat: string) => void;
@@ -257,26 +258,6 @@ function OrderReceiptModal({ order, onClose }: { order: Order; onClose: () => vo
           
         </div>
       </div>
-
-      <style dangerouslySetInnerHTML={{__html: `
-        @media print {
-          body * {
-            visibility: hidden;
-          }
-          #printable-order-receipt, #printable-order-receipt * {
-            visibility: visible;
-          }
-          #printable-order-receipt {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
-            min-height: 100vh;
-            padding: 1.5cm !important;
-            box-sizing: border-box;
-          }
-        }
-      `}} />
     </div>
   );
 
@@ -288,76 +269,62 @@ function OrderReceiptModal({ order, onClose }: { order: Order; onClose: () => vo
 export default function MemberDashboard({ goToCategory }: MemberDashboardProps) {
   const [activeTab, setActiveTab] = useState<TabId>('overview');
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
-  const [orders, setOrders] = useState<Order[]>([]);
   const [selectedOrderReceipt, setSelectedOrderReceipt] = useState<Order | null>(null);
   const [settingsMsg, setSettingsMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const settingsMsgTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isSavingSettings, setIsSavingSettings] = useState(false);
   const [settingsFormVersion, setSettingsFormVersion] = useState(0);
 
-  const [member, setMember] = useState<Member | null>(null);
-  const [stats, setStats] = useState<MemberStats | null>(null);
-  const [donationRecords, setDonationRecords] = useState<DonationRecord[]>([]);
-  const [subscriptionRecords, setSubscriptionRecords] = useState<SubscriptionRecord[]>([]);
-  const [savedArticles, setSavedArticles] = useState<NewsItem[]>([]);
-  const [savedArticlesError, setSavedArticlesError] = useState('');
   const [removingSavedId, setRemovingSavedId] = useState<number | null>(null);
   const [savedSortDirection, setSavedSortDirection] = useState<'newest' | 'oldest'>('newest');
-  const [isDashboardLoading, setIsDashboardLoading] = useState(true);
-  const [dashboardError, setDashboardError] = useState<Error | null>(null);
-  const [dashboardReloadToken, setDashboardReloadToken] = useState(0);
 
   useEffect(() => () => {
     if (settingsMsgTimer.current) clearTimeout(settingsMsgTimer.current);
   }, []);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    setIsDashboardLoading(true);
-    setDashboardError(null);
+  const { data: dashboard, error: dashboardError, isLoading: isDashboardLoading, reload: reloadDashboard } = useAsyncData(
+    'member-dashboard',
+    async (signal) => {
+      const [member, stats] = await Promise.all([getMe({ signal }), getMemberStats({ signal })]);
+      // 次要資料個別失敗不擋整頁，只是該分頁顯示空的
+      const [donations, billing, orderResult, savedResult] = await Promise.allSettled([
+        getDonations({ signal }),
+        getBillingHistory({ signal }),
+        getOrders({ signal }),
+        getSavedArticles(true, { signal }),
+      ]);
+      return {
+        member,
+        stats,
+        donationRecords: donations.status === 'fulfilled' ? donations.value : [],
+        subscriptionRecords: billing.status === 'fulfilled' ? billing.value : [],
+        orders: orderResult.status === 'fulfilled' ? orderResult.value : [],
+        savedArticles: savedResult.status === 'fulfilled' ? savedResult.value : [],
+        savedArticlesLoadError: savedResult.status === 'rejected'
+          ? (savedResult.reason instanceof Error ? savedResult.reason.message : '收藏文章載入失敗')
+          : '',
+      };
+    },
+    null,
+  );
 
-    const load = async () => {
-      try {
-        const [loadedMember, loadedStats] = await Promise.all([
-          getMe({ signal: controller.signal }),
-          getMemberStats({ signal: controller.signal }),
-        ]);
-        const [donations, billing, orderResult, savedResult] = await Promise.allSettled([
-          getDonations({ signal: controller.signal }),
-          getBillingHistory({ signal: controller.signal }),
-          getOrders({ signal: controller.signal }),
-          getSavedArticles(true, { signal: controller.signal }),
-        ]);
-        if (controller.signal.aborted) return;
-        setMember(loadedMember);
-        setStats(loadedStats);
-        if (donations.status === 'fulfilled') setDonationRecords(donations.value);
-        if (billing.status === 'fulfilled') setSubscriptionRecords(billing.value);
-        if (orderResult.status === 'fulfilled') setOrders(orderResult.value);
-        if (savedResult.status === 'fulfilled') setSavedArticles(savedResult.value);
-        else setSavedArticlesError(savedResult.reason instanceof Error ? savedResult.reason.message : '收藏文章載入失敗');
-      } catch (loadError) {
-        if (!controller.signal.aborted) {
-          setDashboardError(loadError instanceof Error ? loadError : new Error('會員資料載入失敗'));
-        }
-      } finally {
-        if (!controller.signal.aborted) setIsDashboardLoading(false);
-      }
-    };
-
-    void load();
-    return () => controller.abort();
-  }, [dashboardReloadToken]);
+  // 載入後使用者在這頁做的變更（改基本資料、取消收藏）疊在載入結果上
+  const [updatedMember, setUpdatedMember] = useState<Member | null>(null);
+  const [removedSavedIds, setRemovedSavedIds] = useState<number[]>([]);
+  const [savedArticlesActionError, setSavedArticlesActionError] = useState<string | null>(null);
+  const member = updatedMember ?? dashboard?.member ?? null;
+  const savedArticles = (dashboard?.savedArticles ?? []).filter((article) => !removedSavedIds.includes(article.id));
+  const savedArticlesError = savedArticlesActionError ?? dashboard?.savedArticlesLoadError ?? '';
 
   const handleRemoveSavedArticle = async (articleId: number) => {
     if (removingSavedId !== null) return;
     try {
-      setSavedArticlesError('');
+      setSavedArticlesActionError('');
       setRemovingSavedId(articleId);
       await removeSavedArticle(articleId, true);
-      setSavedArticles((articles) => articles.filter((article) => article.id !== articleId));
+      setRemovedSavedIds((ids) => [...ids, articleId]);
     } catch (removeError) {
-      setSavedArticlesError(removeError instanceof Error ? removeError.message : '取消收藏失敗，請稍後再試');
+      setSavedArticlesActionError(removeError instanceof Error ? removeError.message : '取消收藏失敗，請稍後再試');
     } finally {
       setRemovingSavedId(null);
     }
@@ -410,7 +377,7 @@ export default function MemberDashboard({ goToCategory }: MemberDashboardProps) 
         await changePassword({ currentPassword, newPassword });
       } else {
         const updatedMember = await updateMe({ name: updatedName, displayName: updatedName, address: updatedAddress });
-        setMember(updatedMember);
+        setUpdatedMember(updatedMember);
       }
       setSettingsFormVersion((version) => version + 1);
       setSettingsMsg({ type: 'success', text: wantsPasswordChange ? '帳號資料與密碼更新成功' : '帳號設定更新成功' });
@@ -424,9 +391,10 @@ export default function MemberDashboard({ goToCategory }: MemberDashboardProps) 
   };
 
   if (isDashboardLoading) return <AsyncPageState />;
-  if (dashboardError || !member || !stats) {
-    return <AsyncPageState error={dashboardError ?? new Error('會員資料不完整')} onRetry={() => setDashboardReloadToken((token) => token + 1)} />;
+  if (dashboardError || !dashboard || !member) {
+    return <AsyncPageState error={dashboardError ?? new Error('會員資料不完整')} onRetry={reloadDashboard} />;
   }
+  const { stats, donationRecords, subscriptionRecords, orders } = dashboard;
   const { subscription } = member;
   const dashboardStats: DashboardStat[] = [
     { value: savedArticles.length, label: '收藏文章', tab: 'saved' },

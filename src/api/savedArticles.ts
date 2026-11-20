@@ -17,7 +17,7 @@ function writeGuestSavedIds(ids: number[]) {
   writeJsonStorage(localStorage, GUEST_SAVED_KEY, [...new Set(ids)]);
 }
 
-function useLocalSavedArticles(isLoggedIn: boolean) {
+function shouldUseLocalSavedArticles(isLoggedIn: boolean) {
   return USE_MOCK_API || !isLoggedIn;
 }
 
@@ -25,7 +25,7 @@ export async function getSavedArticles(
   isLoggedIn: boolean,
   options?: ApiRequestOptions,
 ): Promise<NewsItem[]> {
-  if (!useLocalSavedArticles(isLoggedIn)) {
+  if (!shouldUseLocalSavedArticles(isLoggedIn)) {
     return assertApiData(await apiGet<unknown>('/api/me/saved-articles', options), isNewsItems, '收藏文章');
   }
   const ids = new Set(readGuestSavedIds());
@@ -37,7 +37,7 @@ export async function getArticleSavedStatus(
   isLoggedIn: boolean,
   options?: ApiRequestOptions,
 ): Promise<boolean> {
-  if (!useLocalSavedArticles(isLoggedIn)) {
+  if (!shouldUseLocalSavedArticles(isLoggedIn)) {
     const response = assertApiData(
       await apiGet<unknown>(`/api/me/saved-articles/${articleId}/status`, options),
       (value): value is { saved: boolean } => isRecord(value) && typeof value.saved === 'boolean',
@@ -49,7 +49,7 @@ export async function getArticleSavedStatus(
 }
 
 export async function saveArticle(articleId: number, isLoggedIn: boolean): Promise<void> {
-  if (!useLocalSavedArticles(isLoggedIn)) {
+  if (!shouldUseLocalSavedArticles(isLoggedIn)) {
     await apiPost<void>('/api/me/saved-articles', { articleId });
     return;
   }
@@ -57,7 +57,7 @@ export async function saveArticle(articleId: number, isLoggedIn: boolean): Promi
 }
 
 export async function removeSavedArticle(articleId: number, isLoggedIn: boolean): Promise<void> {
-  if (!useLocalSavedArticles(isLoggedIn)) {
+  if (!shouldUseLocalSavedArticles(isLoggedIn)) {
     await apiDel<void>(`/api/me/saved-articles/${articleId}`);
     return;
   }

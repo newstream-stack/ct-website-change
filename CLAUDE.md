@@ -26,11 +26,11 @@ IMPACT 論壇報的前端重設計原型。SPA 架構，**沒有 React Router**�
 
 ## 路由 / 頁面架構
 
-`src/routing.ts` 的 `readRoute(search)` / `buildRouteUrl(pathname, route)` 負責 URL ⇄ `AppRoute` 物件的雙向轉換，`App.tsx` 用 `window.history.pushState` 同步、`popstate` 支援瀏覽器上一頁/下一頁。
+`src/routing.ts` 的 `readRoute(search)` / `buildRouteUrl(pathname, route)` 負責 URL ⇄ `AppRoute` 物件的雙向轉換，`createRoute(category, patch?)` 建立「其餘欄位清空」的 route。`App.tsx` 裡所有站內導覽都經過唯一的 `navigate(route)`（同一個事件裡 `pushState` + `setRoute` + 捲回頂端），`popstate` 支援瀏覽器上一頁/下一頁。**新增導覽動作時呼叫 `navigate`，不要自己再寫一份 `pushState`。**
 
 `AppRoute` 欄位：`category`、`articleId`、`tag`、`author`、`planId`、`productId`、`subCategory`、`paymentType`、`paymentReference`。對應 query string：`?category=xxx&article=123&tag=...&author=...&plan=1&product=1&sub=...`，或付款結果頁專用的 `?payment=order&reference=...`（互斥，出現 `payment` 時其他參數一律清空、`category` 強制為 `'付款結果'`）。
 
-大多數頁面元件是 `lazy()` 動態載入，包在 `<Suspense fallback={<RouteFallback />}>` 裡；找不到對應分類/文章/標籤/作者時顯示 `<NotFoundPage>`（404）。
+大多數頁面元件是 `lazy()` 動態載入，包在 `<Suspense fallback={<RouteFallback />}>` 裡。頁面分派集中在 `App.tsx` 的 `renderPage()`（優先順序：文章 > 作者 > 標籤 > 分類 `switch`）；不需要 props 的靜態頁登記在 `STATIC_PAGES` 對照表，新增一頁只要加一行。對不上任何頁面時落到 `default` 顯示 `<NotFoundPage>`（404），不需要另外維護分類清單。
 
 ```
 route (AppRoute)
@@ -44,7 +44,6 @@ route (AppRoute)
     ├── 任何分類 + articleId                 → <ArticleDetail>（優先權最高，會覆蓋上述分類頁）
     ├── '信仰好物' + 無 productId             → <ProductGallery>
     ├── '信仰好物' + productId               → <ProductDetail>
-    ├── '訂報'                              → <ActionPage>
     ├── '奉獻' + 無 planId                   → <DonationGallery>
     ├── '奉獻' + planId                     → <DonationPlanDetail>
     ├── '會員中心'                           → <LoginPage>
@@ -57,17 +56,17 @@ route (AppRoute)
     ├── '關於我們' / '新聞連絡' / '我要投稿' / '版權隱私權聲明' / '財務報表'
     │                                      → 對應靜態頁（About/Contact/Submit/Privacy/Financial）
     ├── '付款結果' + paymentType             → <PaymentResultPage>
-    ├── 以上皆不符（isUnknownRoute）          → <NotFoundPage>（404）
+    ├── 以上皆不符（renderPage 的 default）   → <NotFoundPage>（404）
     └── (全域，不受 category 影響)            → <SplashAd>、<Header>、<Footer>、
                                               <CartDrawer>、<SearchModal>
 ```
 
-`main` 用 `key={\`${currentCategory}-${currentArticleId}-${currentTag}-${currentAuthor}\`}` 強制切換頁面時重新掛載（避免不同文章/標籤/作者頁之間 state 殘留）。
+`main` 用 `key={\`${currentCategory}-${currentArticleId}-${currentTag}-${currentAuthor}\`}` 強制切換頁面時重新掛載（避免不同文章/標籤/作者頁之間 state 殘留）。`ProductDetail` 另外用 `key={currentProductId}`、`LoginPage` 用 `key={loginPageResetKey}`，換商品／按 header 登入註冊時重新掛載來重設表單，不在元件內用 effect 監聽 prop 重設 state。
 
 `FloatingImageAd` + `FloatingDonateButton`（兩個 fixed 元件，取代舊版單一 `GlobalBottomAd`）在以下分類**不顯示**（`App.tsx` 的 `BOTTOM_AD_EXCLUDED_CATEGORIES`）：
-`訂報`、`奉獻`、`信仰好物`、`會員中心`、`會員招募`、`會員專區`、`活動報名`、`全版閱讀`、`關於我們`、`新聞連絡`、`我要投稿`、`申請合作`、`客戶服務`、`論壇Line貼圖`、`祝福卡申辦/捐款`、`版權隱私權聲明`、`財務報表`。
+`奉獻`、`信仰好物`、`會員中心`、`會員招募`、`會員專區`、`活動報名`、`全版閱讀`、`關於我們`、`新聞連絡`、`我要投稿`、`申請合作`、`客戶服務`、`論壇Line貼圖`、`祝福卡申辦/捐款`、`版權隱私權聲明`、`財務報表`。
 
-登入狀態用 `useAuth()` hook。session 可存在 `localStorage`（登入時勾選「記住我」）或 `sessionStorage`（不勾選），兩者互斥，寫入前會清掉另一個（見 `src/utils/authStorage.ts`）；多分頁登出用 `BroadcastChannel`（`src/utils/authEvents.ts`）同步。每次切換 `currentCategory` 都會 `refreshUser()`。
+登入狀態用 `useAuth()` hook。session 可存在 `localStorage`（登入時勾選「記住我」）或 `sessionStorage`（不勾選），兩者互斥，寫入前會清掉另一個（見 `src/utils/authStorage.ts`）；多分頁登出用 `BroadcastChannel`（`src/utils/authEvents.ts`）同步。`useAuth()` 透過 `useSyncExternalStore` 訂閱 `authStorage`（`subscribeAuth` / `getAuthSnapshot`）：登入、登出、401 過期都經 `saveAuthSession` / `clearAllAuthStorage` 寫入並通知，所有元件自動拿到同一份狀態，不需要手動 refresh 或自訂 window 事件。
 
 ---
 
@@ -118,6 +117,7 @@ src/
 │   ├── useAsyncData.ts           # 統一處理 loading/error/retry/AbortController
 │   ├── useCarousel.ts
 │   ├── useYouTubePlayer.ts
+│   ├── useMediaQuery.ts          # matchMedia 訂閱（useSyncExternalStore），JS 端判斷斷點用這個，不要讀 window.innerWidth
 │   └── useKnowledgeBaseAccess.ts # 信仰知識庫訂閱狀態（isLoggedIn 才打 getMe()，判斷 isSubscribed）
 ├── utils/
 │   ├── storage.ts                # readJsonStorage / writeJsonStorage（帶 type guard 驗證的 storage 存取）
@@ -145,7 +145,6 @@ src/
     ├── CategoryList.tsx           # 分類文章列表
     ├── ArticleDetail.tsx          # 文章閱讀頁（詳見下方專節）
     ├── TagResultsPage.tsx / AuthorResultsPage.tsx  # 標籤／作者搜尋結果頁
-    ├── ActionPage.tsx             # 訂報頁
     ├── ProductGallery.tsx         # 信仰好物頁（格狀商品目錄）
     ├── DonationGallery.tsx        # 奉獻方案列表
     ├── LoginPage.tsx / MembershipPage.tsx / MemberDashboard.tsx
@@ -236,7 +235,8 @@ Header 高度取決於有沒有 category bar（`showCategoryBar`：首頁／首�
 ### 收藏（Bookmark）功能
 - 透過 `api/savedArticles.ts`（`getArticleSavedStatus` / `saveArticle` / `removeSavedArticle`）：已登入且非 mock 模式時打真實 API，訪客或 mock 模式則落地到 `localStorage` key `impact_saved_articles`（`number[]`，文章 id）。**不要**繞過這層直接讀寫 `localStorage`。
 - 切換時用共用的 `toastMessage` state 跳提示（跟複製連結分享共用同一個 toast UI，不要各自寫一份）。
-- `isSaved` 用 `useEffect`／非同步請求依 `article.id` 重新計算，**不要**只用 lazy `useState` 初始化，否則同一個掛載中切換文章（不同 `articleId` prop）狀態不會更新。
+- 收藏狀態跟文章資料一起由 `useAsyncData` 載入（`data.saved`）；使用者按下後的狀態記在 `savedToggle`（綁定當次載入結果），`isSaved` 由兩者推導。**不要**用 effect 把 `data.saved` 複製進另一個 state。
+- 文章 HTML 在 `useAsyncData` 的 loader 裡就用 DOMPurify 淨化並切好段落（`bodyBefore` / `bodyAfter` / `placeholderTail`），render 時直接用，不要在 JSX 裡每次重跑 `sanitize`。
 
 > 圖片、標題、廣告都包在同一個 `max-w-[90rem] mx-auto` + 同一組 `px-5 sm:px-6 md:px-12 lg:px-20`容器裡，**不要**再拆成多層各自宣告 padding 的 div，之前這樣做造成間距重複、版面「怪怪的」。
 
@@ -365,7 +365,6 @@ export const NEWS_CATEGORIES = [
 - `'專欄'` → ColumnPage
 - `'影響力聯盟'` → ImpactAlliancePage
 - `'信仰好物'` → ProductGallery / ProductDetail
-- `'訂報'` → ActionPage
 - `'奉獻'` → DonationGallery / DonationPlanDetail
 - `'會員中心'` → LoginPage
 - `'會員招募'` → MembershipPage
@@ -378,7 +377,7 @@ export const NEWS_CATEGORIES = [
 
 > `生活情報` 的子分類：找工作／找服務／找學習／找活動／論壇消息／桌布（`CategoryList` 的 `LIFE_SUB_CATEGORIES` 與 `Header` 的 `CATEGORY_SUBMENUS` 必須一致，否則點了選單會靜默落回「全部」）。
 
-> `'信仰知識庫'` 已不是 Header 導覽分類，也沒有專屬頁面或 `CategoryList` 分類頁（原本歸在此分類的 4 篇文章已改掛到 `'生活情報'`）。這個名稱現在只存在於 `SearchModal` 的「信仰知識庫」搜尋分頁裡，是獨立的歷史 archive 搜尋功能，跟 `NEWS_CATEGORIES`／新聞分類系統無關。**知識庫收錄 2007－2018 年的舊報導，全部需要訂閱才能查看**（跟一般新聞 2019 年至今免費瀏覽不同，沒有「近幾年免費」的分段）；未訂閱時搜尋結果一律顯示鎖頭圖示，點擊導去「訂報」頁。邏輯與資料集中在 `mocks/knowledgeBase.ts`（`EARLIEST_ARCHIVE_YEAR`／`LATEST_ARCHIVE_YEAR`／`ARCHIVE_YEARS`）、`api/knowledgeBase.ts`（`searchKnowledgeBase`）與 `hooks/useKnowledgeBaseAccess.ts`（訂閱狀態），寫相關功能時沿用這三個檔案。
+> `'信仰知識庫'` 已不是 Header 導覽分類，也沒有專屬頁面或 `CategoryList` 分類頁（原本歸在此分類的 4 篇文章已改掛到 `'生活情報'`）。這個名稱現在只存在於 `SearchModal` 的「信仰知識庫」搜尋分頁裡，是獨立的歷史 archive 搜尋功能，跟 `NEWS_CATEGORIES`／新聞分類系統無關。**知識庫收錄 2007－2018 年的舊報導，全部需要訂閱才能查看**（跟一般新聞 2019 年至今免費瀏覽不同，沒有「近幾年免費」的分段）；未訂閱時搜尋結果一律顯示鎖頭圖示，點擊導去「會員招募」頁。邏輯與資料集中在 `mocks/knowledgeBase.ts`（`EARLIEST_ARCHIVE_YEAR`／`LATEST_ARCHIVE_YEAR`／`ARCHIVE_YEARS`）、`api/knowledgeBase.ts`（`searchKnowledgeBase`）與 `hooks/useKnowledgeBaseAccess.ts`（訂閱狀態），寫相關功能時沿用這三個檔案。
 
 ---
 
@@ -419,16 +418,21 @@ export const NEWS_CATEGORIES = [
 
 10. **驗證 `position: fixed` 元素（Header、FloatingImageAd、FloatingDonateButton）時不要用 Playwright fullPage 截圖**，會被畫在錯誤位置疊在內容上；改用一般 viewport 截圖 + `scrollTo` 驗證。
 
-11. **不要繞過 `utils/authStorage.ts` 直接讀寫 `auth_token`/`auth_user`**——登入 session 依「記住我」勾選會落在 localStorage 或 sessionStorage 其中之一，兩者互斥；直接裸寫容易漏掉清除另一邊，造成殘留 session。
+11. **不要繞過 `utils/authStorage.ts` 直接讀寫 `auth_token`/`auth_user`**——登入 session 依「記住我」勾選會落在 localStorage 或 sessionStorage 其中之一，兩者互斥；直接裸寫容易漏掉清除另一邊，造成殘留 session，也不會通知 `useAuth()` 的訂閱者更新畫面。
+
+12. **不要在 effect 裡同步 `setState`**（ESLint `react-hooks/set-state-in-effect` 會擋）。prop 改變要重設 state → 由父層換 `key`，或在 render 中比對前值調整（見 `CategoryList`／`ColumnPage` 的子分類同步）；能從其他值算出來的 → 直接推導（例如 `EpaperPage` 的預設期數、`SearchModal` 的 `isSearching`）；資料載入 → 用 `useAsyncData`。
 
 ---
 
 ## Dev 指令
 
 ```bash
-npm run dev    # 開發（Vite HMR）
-npm run build  # 生產打包
-npm run preview # 預覽 dist
+npm run dev      # 開發（Vite HMR）
+npm run build    # 生產打包
+npm run preview  # 預覽 dist
+npm run lint     # tsc --noEmit + ESLint（含 react-hooks 規則）
+npm test         # 單元測試（tests/）
+npm run test:e2e # Playwright（第一次要先 npx playwright install chromium）
 ```
 
 ---

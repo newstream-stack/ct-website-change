@@ -309,3 +309,25 @@
   transform-origin: left;
   animation: carouselProgress 5s linear forwards;
 }
+
+/* 會員中心訂單收據（MemberDashboard 的 OrderReceiptModal）：收據開著時列印只印收據本身。
+   用 :has() 限定，其他頁面（例如列印文章）不受影響。 */
+@media print {
+  body:has(#printable-order-receipt) * {
+    visibility: hidden;
+  }
+  /* 前綴跟上面一樣，權重才會高過隱藏規則 */
+  body:has(#printable-order-receipt) #printable-order-receipt,
+  body:has(#printable-order-receipt) #printable-order-receipt * {
+    visibility: visible;
+  }
+  #printable-order-receipt {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    min-height: 100vh;
+    padding: 1.5cm !important;
+    box-sizing: border-box;
+  }
+}

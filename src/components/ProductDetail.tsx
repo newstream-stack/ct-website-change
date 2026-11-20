@@ -30,19 +30,12 @@ export default function ProductDetail({ productId, onBack, onAddToCart, onSelect
     (signal) => getRelatedProducts(productId, 4, { signal }),
     [],
   );
-  const [activeImage, setActiveImage] = useState<string>('');
+  // 換商品時 App 會換 key 重新掛載，所以這些選擇不必手動重設
+  const [activeImage, setActiveImage] = useState<string | null>(null);
   const [quantity, setQuantity] = useState<number>(1);
   const [selectedVariant, setSelectedVariant] = useState<string | null>(null);
   const [addedSuccess, setAddedSuccess] = useState<boolean>(false);
   const successTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    if (product) {
-      setActiveImage(product.imageUrl);
-      setSelectedVariant(null);
-      setQuantity(1);
-    }
-  }, [product]);
 
   useEffect(() => () => {
     if (successTimer.current) clearTimeout(successTimer.current);
@@ -92,7 +85,7 @@ export default function ProductDetail({ productId, onBack, onAddToCart, onSelect
             {/* Main Image View */}
             <div className="w-full aspect-[4/3] md:aspect-[3/2] lg:aspect-[4/3] bg-theme-text/5 border border-theme-text/10 rounded-sm relative overflow-hidden group">
               <img 
-                src={activeImage} 
+                src={activeImage ?? product.imageUrl} 
                 alt={product.name} 
                 decoding="async"
                 fetchPriority="high"
@@ -112,7 +105,7 @@ export default function ProductDetail({ productId, onBack, onAddToCart, onSelect
                     onClick={() => setActiveImage(imgUrl)}
                     aria-label={`查看商品圖片 ${idx + 1}`}
                     className={`w-20 md:w-28 aspect-[4/3] flex-shrink-0 border-2 rounded-sm overflow-hidden transition-all duration-300 ${
-                      activeImage === imgUrl 
+                      (activeImage ?? product.imageUrl) === imgUrl 
                         ? 'border-brand-red scale-95' 
                         : 'border-theme-text/10 hover:border-theme-text/40 opacity-70 hover:opacity-100'
                     }`}

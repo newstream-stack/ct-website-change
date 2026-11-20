@@ -1,4 +1,4 @@
-import { useEffect, useRef, useCallback, type RefObject } from 'react';
+import { useEffect, useEffectEvent, useRef, useCallback, type RefObject } from 'react';
 
 // ─── YouTube IFrame API Types ─────────────────────────────────────────────────
 
@@ -78,12 +78,19 @@ function loadYouTubeApi(): Promise<void> {
 
 export function useYouTubePlayer(
   videoRef: RefObject<HTMLIFrameElement | null>,
-  deps: unknown[],
+  /** 換影片（iframe src 改變）時跟著換值，播放器會重新初始化 */
+  videoKey: string | number,
   { enabled, isMuted, onPlayStateChange }: UseYouTubePlayerOptions,
 ) {
   const playerRef = useRef<YTPlayer | null>(null);
+  // 播放器事件裡要讀「當下」的靜音狀態與 callback，但它們變了不該重建播放器
+  const applyInitialMute = useEffectEvent((player: YTPlayer) => {
+    if (isMuted) player.mute();
+    else player.unMute();
+  });
+  const reportPlayState = useEffectEvent((playing: boolean) => onPlayStateChange(playing));
 
-  /** (Re-)initialise the player whenever deps or enabled change */
+  /** (Re-)initialise the player whenever the video or enabled changes */
   useEffect(() => {
     if (!enabled || !videoRef.current) return;
     let cancelled = false;
@@ -101,13 +108,13 @@ export function useYouTubePlayer(
             onReady(event) {
               try {
                 event.target.playVideo();
-                isMuted ? event.target.mute() : event.target.unMute();
+                applyInitialMute(event.target);
               } catch { /* noop */ }
             },
             onStateChange(event) {
               const { PLAYING, PAUSED } = window.YT!.PlayerState;
-              if (event.data === PLAYING) onPlayStateChange(true);
-              else if (event.data === PAUSED) onPlayStateChange(false);
+              if (event.data === PLAYING) reportPlayState(true);
+              else if (event.data === PAUSED) reportPlayState(false);
             },
           },
         });
@@ -115,7 +122,7 @@ export function useYouTubePlayer(
     };
 
     void loadYouTubeApi().then(init).catch(() => {
-      if (!cancelled) onPlayStateChange(false);
+      if (!cancelled) reportPlayState(false);
     });
 
     return () => {
@@ -123,8 +130,7 @@ export function useYouTubePlayer(
       try { playerRef.current?.destroy(); } catch { /* noop */ }
       playerRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, ...deps]);
+  }, [enabled, videoKey, videoRef]);
 
   const play = useCallback(() => {
     try { playerRef.current?.playVideo(); } catch { /* noop */ }
@@ -136,7 +142,8 @@ export function useYouTubePlayer(
 
   const mute = useCallback((val: boolean) => {
     try {
-      val ? playerRef.current?.mute() : playerRef.current?.unMute();
+      if (val) playerRef.current?.mute();
+      else playerRef.current?.unMute();
     } catch { /* noop */ }
   }, []);
 

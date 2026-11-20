@@ -1,15 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import { useState, type FormEvent } from 'react';
 import { forgotPassword, login, register, socialLogin as apiSocialLogin, saveSession } from '../api/auth';
 import { redirectToExternalUrl } from '../utils/navigation';
 
 interface LoginPageProps {
   onLoginSuccess: () => void;
+  /** 由 App 在每次 header 登入／註冊點擊時換 key 重新掛載，所以只在初始化時讀一次 */
   initialRegister?: boolean;
-  /** Changes on every header 登入／註冊 click, so the form switches mode even when the route stays put. */
-  resetKey?: number;
 }
 
-export default function LoginPage({ onLoginSuccess, initialRegister = false, resetKey = 0 }: LoginPageProps) {
+export default function LoginPage({ onLoginSuccess, initialRegister = false }: LoginPageProps) {
   const [isRegister, setIsRegister] = useState(initialRegister);
   const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [name, setName] = useState('');
@@ -21,14 +20,7 @@ export default function LoginPage({ onLoginSuccess, initialRegister = false, res
   const [isLoading, setIsLoading] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
 
-  useEffect(() => {
-    setIsRegister(initialRegister);
-    setIsForgotPassword(false);
-    setError('');
-    setNotice('');
-  }, [initialRegister, resetKey]);
-
-  const handleLogin = async (e?: React.FormEvent) => {
+  const handleLogin = async (e?: FormEvent) => {
     if (e) e.preventDefault();
     setError('');
     setIsLoading(true);
@@ -43,7 +35,7 @@ export default function LoginPage({ onLoginSuccess, initialRegister = false, res
     }
   };
 
-  const handleRegister = async (e: React.FormEvent) => {
+  const handleRegister = async (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !email.trim()) {
       setError('請完整填寫註冊資料');
@@ -88,7 +80,7 @@ export default function LoginPage({ onLoginSuccess, initialRegister = false, res
     }
   };
 
-  const handleForgotPassword = async (e: React.FormEvent) => {
+  const handleForgotPassword = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
     setNotice('');

@@ -1,46 +1,32 @@
-import { useState, useEffect, useCallback } from 'react';
-import { getStoredUser, logout as apiLogout } from '../api/auth';
+import { useSyncExternalStore } from 'react';
+import { logout as apiLogout } from '../api/auth';
 import type { AuthUser } from '../api/auth';
+import { clearAllAuthStorage, getAuthSnapshot, subscribeAuth } from '../utils/authStorage';
 import { subscribeToLogout } from '../utils/authEvents';
 
 interface UseAuthReturn {
   user: AuthUser | null;
   isLoggedIn: boolean;
   logout: () => void;
-  refreshUser: () => void;
 }
 
+// 所有元件共用 authStorage 這一份 session：登入、登出、401 過期都經過 authStorage 寫入並通知，
+// 不需要各自持有 state 再靠事件或換頁時手動 refresh 同步。
+// 其他分頁登出時只廣播事件、不共享 token，收到後清掉本分頁的 session。
+function subscribe(onChange: () => void): () => void {
+  const unsubscribeStorage = subscribeAuth(onChange);
+  const unsubscribeLogout = subscribeToLogout(clearAllAuthStorage);
+  return () => {
+    unsubscribeStorage();
+    unsubscribeLogout();
+  };
+}
+
+const logout = () => {
+  void apiLogout();
+};
+
 export function useAuth(): UseAuthReturn {
-  const [user, setUser] = useState<AuthUser | null>(() => getStoredUser());
-
-  const refreshUser = useCallback(() => {
-    setUser(getStoredUser());
-  }, []);
-
-  const logout = useCallback(() => {
-    void apiLogout();
-    setUser(null);
-  }, []);
-
-  // Session credentials stay isolated per tab; only logout is broadcast without sharing tokens.
-  useEffect(() => {
-    return subscribeToLogout(() => setUser(null));
-  }, []);
-
-  useEffect(() => {
-    const onAuthExpired = () => setUser(null);
-    window.addEventListener('auth:expired', onAuthExpired);
-    return () => window.removeEventListener('auth:expired', onAuthExpired);
-  }, []);
-
-  // Every useAuth() instance holds its own state, so logins from a component
-  // that isn't this one (e.g. LoginPage) would otherwise leave long-lived
-  // instances like useKnowledgeBaseAccess's stuck on stale pre-login state.
-  useEffect(() => {
-    const onAuthChanged = () => setUser(getStoredUser());
-    window.addEventListener('auth:changed', onAuthChanged);
-    return () => window.removeEventListener('auth:changed', onAuthChanged);
-  }, []);
-
-  return { user, isLoggedIn: user !== null, logout, refreshUser };
+  const user = useSyncExternalStore(subscribe, getAuthSnapshot, () => null);
+  return { user, isLoggedIn: user !== null, logout };
 }

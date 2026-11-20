@@ -25,6 +25,7 @@ export function saveAuthSession(token: string, user: AuthUser, remember: boolean
   writeStringStorage(target, TOKEN_KEY, token);
   writeJsonStorage(target, USER_KEY, user);
   clearAuthStorage(other);
+  notifyAuthChange();
 }
 
 export function getAuthToken(): string | null {
@@ -42,4 +43,26 @@ export function getAuthUser(): AuthUser | null {
 export function clearAllAuthStorage(): void {
   clearAuthStorage(localStorage);
   clearAuthStorage(sessionStorage);
+  notifyAuthChange();
+}
+
+// ── 給 useSyncExternalStore 用的訂閱介面 ─────────────────────────────────────
+// session 只透過本檔的 saveAuthSession / clearAllAuthStorage 寫入，寫完就通知訂閱者，
+// 所以 snapshot 可以快取：getAuthUser() 每次都 JSON.parse 出新物件，直接當 snapshot 會無限重繪。
+const listeners = new Set<() => void>();
+let cachedUser: AuthUser | null | undefined;
+
+function notifyAuthChange(): void {
+  cachedUser = undefined;
+  listeners.forEach((listener) => listener());
+}
+
+export function subscribeAuth(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+export function getAuthSnapshot(): AuthUser | null {
+  if (cachedUser === undefined) cachedUser = getAuthUser();
+  return cachedUser;
 }

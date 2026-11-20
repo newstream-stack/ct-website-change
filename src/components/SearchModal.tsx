@@ -22,6 +22,16 @@ const POPULAR_KEYWORDS = ['基督教', '十字架', '讀經', '奉獻', '論壇�
 
 type SearchScope = 'news' | 'knowledge';
 
+interface SearchResult {
+  requestId: string;
+  articles: NewsItem[];
+  knowledge: KnowledgeArticle[];
+  products: Product[];
+  error: string | null;
+}
+
+const EMPTY_RESULT: SearchResult = { requestId: '', articles: [], knowledge: [], products: [], error: null };
+
 export default function SearchModal({
   isOpen,
   onClose,
@@ -32,11 +42,8 @@ export default function SearchModal({
   const [query, setQuery] = useState('');
   const [scope, setScope] = useState<SearchScope>('news');
   const [selectedYear, setSelectedYear] = useState<number | null>(null);
-  const [articleResults, setArticleResults] = useState<NewsItem[]>([]);
-  const [knowledgeResults, setKnowledgeResults] = useState<KnowledgeArticle[]>([]);
-  const [productResults, setProductResults] = useState<Product[]>([]);
-  const [searchError, setSearchError] = useState<string | null>(null);
-  const [isSearching, setIsSearching] = useState(false);
+  // 每筆結果記住是哪一組條件搜出來的；條件變了但新結果還沒回來就是「搜尋中」，不用另外維護 loading state
+  const [searchResult, setSearchResult] = useState<SearchResult>(EMPTY_RESULT);
   const inputRef = useRef<HTMLInputElement>(null);
   const { data: featuredProducts } = useAsyncData(
     `search-featured-products:${isOpen}`,
@@ -73,44 +80,38 @@ export default function SearchModal({
   }, [isOpen, onClose]);
 
   // Real-time search filter, debounced 250ms
-  useEffect(() => {
-    if (!query.trim()) {
-      setArticleResults([]);
-      setKnowledgeResults([]);
-      setProductResults([]);
-      setSearchError(null);
-      setIsSearching(false);
-      return;
-    }
+  const trimmedQuery = query.trim();
+  const requestId = trimmedQuery ? JSON.stringify([trimmedQuery, scope, selectedYear]) : '';
+  const isSearching = requestId !== '' && searchResult.requestId !== requestId;
+  const { articles: articleResults, knowledge: knowledgeResults, products: productResults, error: searchError } =
+    requestId !== '' && !isSearching ? searchResult : EMPTY_RESULT;
 
+  useEffect(() => {
+    if (!requestId) return;
     const controller = new AbortController();
-    setSearchError(null);
-    setIsSearching(true);
 
     // 真正的 debounce：沒有這段的話每按一個鍵就是一輪 API 請求，
     // 接上後端後既浪費也容易踩到登入／搜尋端點的 rate limit。
     const timer = setTimeout(() => {
       const primaryResults = scope === 'news'
-        ? searchNews(query, 5, { signal: controller.signal })
-        : searchKnowledgeBase(query, selectedYear ?? undefined, 5, { signal: controller.signal });
+        ? searchNews(trimmedQuery, 5, { signal: controller.signal })
+        : searchKnowledgeBase(trimmedQuery, selectedYear ?? undefined, 5, { signal: controller.signal });
 
       Promise.all([
         primaryResults,
-        searchProducts(query, 5, { signal: controller.signal }),
+        searchProducts(trimmedQuery, 5, { signal: controller.signal }),
       ]).then(([primary, products]) => {
-        if (scope === 'news') {
-          setArticleResults(primary as NewsItem[]);
-          setKnowledgeResults([]);
-        } else {
-          setKnowledgeResults(primary as KnowledgeArticle[]);
-          setArticleResults([]);
-        }
-        setProductResults(products);
-        setIsSearching(false);
+        if (controller.signal.aborted) return;
+        setSearchResult({
+          requestId,
+          articles: scope === 'news' ? primary as NewsItem[] : [],
+          knowledge: scope === 'knowledge' ? primary as KnowledgeArticle[] : [],
+          products,
+          error: null,
+        });
       }).catch((error: unknown) => {
         if (!controller.signal.aborted) {
-          setSearchError(error instanceof Error ? error.message : '搜尋失敗');
-          setIsSearching(false);
+          setSearchResult({ ...EMPTY_RESULT, requestId, error: error instanceof Error ? error.message : '搜尋失敗' });
         }
       });
     }, 250);
@@ -119,7 +120,8 @@ export default function SearchModal({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query, scope, selectedYear]);
+    // 其餘三個值都已經編進 requestId，列出來只是讓 lint 看得到，不會多觸發
+  }, [requestId, trimmedQuery, scope, selectedYear]);
 
   const handleKeywordClick = (keyword: string) => {
     setQuery(keyword);

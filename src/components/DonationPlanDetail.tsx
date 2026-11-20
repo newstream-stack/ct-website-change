@@ -1,10 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
-import type { Plan, DonationFormPayload } from '../types/donation';
+import { Fragment, useState, useEffect, useRef, type FormEvent, type ReactNode } from 'react';
+import type { DonationFormPayload } from '../types/donation';
 import { OFFLINE_PAYMENT_METHODS, DONATION_CONTACT, REMITTANCE_NOTES } from '../data/donationChannels';
 import { getPlan, submitDonation } from '../api/plans';
 import { buildPaymentReturnUrl, redirectToExternalUrl } from '../utils/navigation';
 import { formatCheckoutAmountLabel } from '../utils/donationAmount';
 import AsyncPageState from './AsyncPageState';
+import { useAsyncData } from '../hooks/useAsyncData';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -56,9 +57,8 @@ function SelectButton({
 }: {
   active: boolean;
   onClick: () => void;
-  children: React.ReactNode;
+  children: ReactNode;
   className?: string;
-  key?: React.Key;
 }) {
   return (
     <button
@@ -86,7 +86,7 @@ function PaymentMethodCard({
   onClick: () => void;
   label: string;
   sublabel: string;
-  icon: React.ReactNode;
+  icon: ReactNode;
 }) {
   return (
     <div
@@ -112,15 +112,16 @@ function PaymentMethodCard({
 // ─── Container (邏輯層) ───────────────────────────────────────────────────────
 
 export default function DonationPlanDetail({ planId }: DonationPlanDetailProps) {
-  const [plan, setPlan] = useState<Plan | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const { data: plan, error: loadError, isLoading, reload } = useAsyncData(
+    `donation-plan:${planId}`,
+    async (signal) => (await getPlan(planId, { signal })) ?? null,
+    null,
+  );
   const [customAmountStr, setCustomAmountStr] = useState('');
-  const [perPeriodStr, setPerPeriodStr] = useState('');
-  const isEditingPerPeriod = useRef(false);
+  // 使用者正在手動輸入每期金額時才有值；其餘時候顯示由總金額換算的值
+  const [perPeriodDraft, setPerPeriodDraft] = useState<string | null>(null);
   const [formData, setFormData] = useState<DonationFormPayload>({ planId, ...DEFAULT_FORM });
   const [submitMsg, setSubmitMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-  const [loadError, setLoadError] = useState<Error | null>(null);
-  const [reloadToken, setReloadToken] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const idempotency = useRef<{ fingerprint: string; key: string } | null>(null);
 
@@ -133,45 +134,19 @@ export default function DonationPlanDetail({ planId }: DonationPlanDetailProps) 
   const updateReceipt = (field: keyof DonationFormPayload['receipt'], value: string) =>
     setFormData((prev) => ({ ...prev, receipt: { ...prev.receipt, [field]: value } }));
 
-  // 同步每期金額顯示（非使用者直接編輯時才更新）
-  useEffect(() => {
-    if (isEditingPerPeriod.current) return;
-    if (formData.paymentType === 'installment' && formData.installmentPeriod) {
-      setPerPeriodStr(String(Math.ceil(formData.amount / formData.installmentPeriod)));
-    }
-  }, [formData.amount, formData.installmentPeriod, formData.paymentType]);
+  const perPeriodStr = perPeriodDraft
+    ?? (formData.installmentPeriod ? String(Math.ceil(formData.amount / formData.installmentPeriod)) : '');
 
-  // 切換到定期定額時，若已選 Line Pay 則自動改為信用卡
-  useEffect(() => {
-    if (formData.paymentType === 'installment' && formData.paymentMethod === 'line-pay') {
-      updateForm({ paymentMethod: 'credit-card' });
-    }
-  }, [formData.paymentType]);
-
-  // ── Data fetching ─────────────────────────────────────────────────────────
-  useEffect(() => {
-    const controller = new AbortController();
-    const fetchPlan = async () => {
-      setIsLoading(true);
-      setLoadError(null);
-      try {
-        const data = await getPlan(planId, { signal: controller.signal });
-        if (data) {
-          setPlan(data);
-          updateForm({ planId: data.id });
-        }
-      } catch (err) {
-        if (!controller.signal.aborted) setLoadError(err instanceof Error ? err : new Error('無法載入奉獻專案'));
-      } finally {
-        if (!controller.signal.aborted) setIsLoading(false);
-      }
-    };
-    fetchPlan();
-    return () => controller.abort();
-  }, [planId, reloadToken]);
+  // 定期定額不支援 Line Pay，切過去時若已選 Line Pay 就一併改成信用卡
+  const selectPaymentType = (paymentType: DonationFormPayload['paymentType']) =>
+    setFormData((prev) => ({
+      ...prev,
+      paymentType,
+      paymentMethod: paymentType === 'installment' && prev.paymentMethod === 'line-pay' ? 'credit-card' : prev.paymentMethod,
+    }));
 
   // ── Form submit ───────────────────────────────────────────────────────────
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
     const requiredFields = [formData.donor.name, formData.donor.phone, formData.donor.email, formData.donor.address];
@@ -223,7 +198,7 @@ export default function DonationPlanDetail({ planId }: DonationPlanDetailProps) 
   };
 
   if (isLoading) return <LoadingScreen />;
-  if (loadError || !plan) return <AsyncPageState error={loadError ?? new Error('找不到奉獻專案')} onRetry={() => setReloadToken((value) => value + 1)} />;
+  if (loadError || !plan) return <AsyncPageState error={loadError ?? new Error('找不到奉獻專案')} onRetry={reload} />;
 
   // 方案文案常寫明門檻（例如「奉獻 2000 元贈 1 組」），金額鈕要跟著方案走。
   const presetAmounts = plan.suggestedAmounts?.length ? plan.suggestedAmounts : DEFAULT_PRESET_AMOUNTS;
@@ -243,11 +218,11 @@ export default function DonationPlanDetail({ planId }: DonationPlanDetailProps) 
         <div className="p-8 md:p-12 lg:p-16 flex flex-col text-theme-text flex-grow">
           <h1 className="text-3xl md:text-4xl lg:text-[40px] font-serif font-black leading-[1.2] text-theme-text mb-8">
             {plan.title.split('——').map((part, i) => (
-              <React.Fragment key={i}>
+              <Fragment key={i}>
                 {part}
                 {i === 0 && '——'}
                 <br className="hidden md:block" />
-              </React.Fragment>
+              </Fragment>
             ))}
           </h1>
           <button
@@ -296,10 +271,10 @@ export default function DonationPlanDetail({ planId }: DonationPlanDetailProps) 
             <div className="space-y-4">
               <StepLabel step="1" label="捐款頻率" />
               <div className="grid grid-cols-2 gap-4">
-                <SelectButton active={formData.paymentType === 'one-time'} onClick={() => updateForm({ paymentType: 'one-time' })} className="py-4 md:py-6 font-serif text-xl">
+                <SelectButton active={formData.paymentType === 'one-time'} onClick={() => selectPaymentType('one-time')} className="py-4 md:py-6 font-serif text-xl">
                   單次奉獻
                 </SelectButton>
-                <SelectButton active={formData.paymentType === 'installment'} onClick={() => updateForm({ paymentType: 'installment' })} className="py-4 md:py-6 font-serif text-xl">
+                <SelectButton active={formData.paymentType === 'installment'} onClick={() => selectPaymentType('installment')} className="py-4 md:py-6 font-serif text-xl">
                   定期定額
                 </SelectButton>
               </div>
@@ -351,7 +326,7 @@ export default function DonationPlanDetail({ planId }: DonationPlanDetailProps) 
                           key={period}
                           active={formData.installmentPeriod === period}
                           onClick={() => {
-                            isEditingPerPeriod.current = false;
+                            setPerPeriodDraft(null);
                             updateForm({ installmentPeriod: period });
                           }}
                           className="py-3 md:py-4 font-display text-lg"
@@ -372,14 +347,13 @@ export default function DonationPlanDetail({ planId }: DonationPlanDetailProps) 
                         max="10000000"
                         value={perPeriodStr}
                         onChange={(e) => {
-                          isEditingPerPeriod.current = true;
-                          setPerPeriodStr(e.target.value);
+                          setPerPeriodDraft(e.target.value);
                           const val = Number(e.target.value);
                           if (val > 0) {
                             updateForm({ amount: val * (formData.installmentPeriod ?? 6) });
                           }
                         }}
-                        onBlur={() => { isEditingPerPeriod.current = false; }}
+                        onBlur={() => setPerPeriodDraft(null)}
                         className="w-full bg-theme-text/5 border border-theme-text/20 rounded-sm py-4 pl-14 pr-4 text-lg font-display text-theme-text focus:outline-none focus:border-brand-red focus:bg-transparent transition-colors"
                       />
                     </div>

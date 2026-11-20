@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState, type LazyExoticComponent, type ComponentType } from 'react';
 import { useAuth } from './hooks/useAuth';
 import { NEWS_CATEGORIES } from './data/index';
 import Header from './components/Header';
@@ -8,7 +8,7 @@ import FloatingImageAd from './components/FloatingImageAd';
 import FloatingDonateButton from './components/FloatingDonateButton';
 import SplashAd from './components/SplashAd';
 import Footer from './components/Footer';
-import { buildRouteUrl, readRoute, type AppRoute } from './routing';
+import { buildRouteUrl, createRoute, readRoute, type AppRoute } from './routing';
 import { backfillLegacyProductStock, readJsonStorage, writeJsonStorage } from './utils/storage';
 import { scrollToTop } from './utils/scroll';
 
@@ -26,30 +26,26 @@ const MemberDashboard = lazy(() => import('./pages/MemberDashboard'));
 const EventRegistrationPage = lazy(() => import('./pages/EventRegistrationPage'));
 const ColumnPage = lazy(() => import('./components/ColumnPage'));
 const ImpactAlliancePage = lazy(() => import('./pages/ImpactAlliancePage'));
-const AboutPage = lazy(() => import('./pages/AboutPage'));
-const ContactPage = lazy(() => import('./pages/ContactPage'));
-const SubmitPage = lazy(() => import('./pages/SubmitPage'));
-const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
-const FinancialPage = lazy(() => import('./pages/FinancialPage'));
-const CustomerServicePage = lazy(() => import('./pages/CustomerServicePage'));
-const PartnershipPage = lazy(() => import('./pages/PartnershipPage'));
-const LineStickersPage = lazy(() => import('./pages/LineStickersPage'));
-const BlessingCardPage = lazy(() => import('./pages/BlessingCardPage'));
 const TagResultsPage = lazy(() => import('./pages/TagResultsPage'));
 const AuthorResultsPage = lazy(() => import('./pages/AuthorResultsPage'));
 const PaymentResultPage = lazy(() => import('./pages/PaymentResultPage'));
 const EpaperPage = lazy(() => import('./pages/EpaperPage'));
 const HomeNewsGrid = lazy(() => import('./pages/HomeNewsGrid'));
 
+// 不需要任何 props 的靜態頁：新增一頁只要在這裡加一行
+const STATIC_PAGES: Record<string, LazyExoticComponent<ComponentType>> = {
+  '關於我們': lazy(() => import('./pages/AboutPage')),
+  '新聞連絡': lazy(() => import('./pages/ContactPage')),
+  '我要投稿': lazy(() => import('./pages/SubmitPage')),
+  '版權隱私權聲明': lazy(() => import('./pages/PrivacyPage')),
+  '財務報表': lazy(() => import('./pages/FinancialPage')),
+  '客戶服務': lazy(() => import('./pages/CustomerServicePage')),
+  '申請合作': lazy(() => import('./pages/PartnershipPage')),
+  '論壇Line貼圖': lazy(() => import('./pages/LineStickersPage')),
+  '祝福卡申辦/捐款': lazy(() => import('./pages/BlessingCardPage')),
+};
+
 const BOTTOM_AD_EXCLUDED_CATEGORIES = ['奉獻', '信仰好物', '會員中心', '會員招募', '會員專區', '活動報名', '全版閱讀', '關於我們', '新聞連絡', '我要投稿', '申請合作', '客戶服務', '論壇Line貼圖', '祝福卡申辦/捐款', '版權隱私權聲明', '財務報表'];
-
-const SPECIAL_CATEGORIES = new Set([
-  '首頁', '首頁2', '信仰好物', '奉獻', '會員中心', '會員招募', '會員專區', '活動報名', '全版閱讀',
-  '關於我們', '新聞連絡', '我要投稿', '版權隱私權聲明', '財務報表', '客戶服務',
-  '申請合作', '論壇Line貼圖', '祝福卡申辦/捐款',
-]);
-
-const getBrowserRoute = () => readRoute(typeof window === 'undefined' ? '' : window.location.search);
 
 const isCartItems = (value: unknown): value is CartItem[] => Array.isArray(value) && value.every((item) => {
   if (typeof item !== 'object' || item === null) return false;
@@ -87,7 +83,7 @@ function NotFoundPage({ onGoHome }: { onGoHome: () => void }) {
 }
 
 export default function App() {
-  const [route, setRoute] = useState<AppRoute>(getBrowserRoute);
+  const [route, setRoute] = useState<AppRoute>(() => readRoute(window.location.search));
   const {
     category: currentCategory,
     articleId: currentArticleId,
@@ -99,13 +95,10 @@ export default function App() {
     paymentType,
     paymentReference,
   } = route;
-  
-  const [cartItems, setCartItems] = useState<CartItem[]>(() => {
-    if (typeof window !== 'undefined') {
-      return readJsonStorage(localStorage, 'impact_cart', [], isCartItems, backfillLegacyProductStock);
-    }
-    return [];
-  });
+
+  const [cartItems, setCartItems] = useState<CartItem[]>(
+    () => readJsonStorage(localStorage, 'impact_cart', [], isCartItems, backfillLegacyProductStock),
+  );
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [hasOpenedCart, setHasOpenedCart] = useState(false);
@@ -152,15 +145,13 @@ export default function App() {
     setCartItems([]);
   }, []);
 
-  // Sync state to URL
+  // 進站時把網址整理成標準形式（例如 ?category=首頁 → /），用 replace 不多塞一筆歷史紀錄
   useEffect(() => {
-    const newUrl = buildRouteUrl(window.location.pathname, route);
-    
-    // Only pushstate if URL actually changed
-    if (newUrl !== window.location.pathname + window.location.search) {
-      window.history.pushState({}, '', newUrl);
+    const canonicalUrl = buildRouteUrl(window.location.pathname, readRoute(window.location.search));
+    if (canonicalUrl !== window.location.pathname + window.location.search) {
+      window.history.replaceState({}, '', canonicalUrl);
     }
-  }, [route]);
+  }, []);
 
   // Handle browser back/forward buttons
   useEffect(() => {
@@ -171,223 +162,113 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  const [loginPageDefaultRegister, setLoginPageDefaultRegister] = useState(false);
-  // Bumped on every navigation into 會員中心 so the header's 登入／註冊 buttons still switch the
-  // form even when we are already on that page (where the route itself doesn't change).
-  const [loginPageResetKey, setLoginPageResetKey] = useState(0);
-  const [preLoginRoute, setPreLoginRoute] = useState<AppRoute | null>(null);
-  const { user, refreshUser } = useAuth();
-
-  // Re-check auth state after navigation (e.g. after login redirects back)
-  useEffect(() => {
-    refreshUser();
-  }, [currentCategory, refreshUser]);
-
-  const goToCategory = (cat: string, options?: { register?: boolean; subCategory?: string }) => {
-    // Update the route as part of the navigation event.  Relying solely on the
-    // state-sync effect leaves a short interval where a header click can be
-    // followed by the old (home) route being rendered again.
-    const nextUrl = buildRouteUrl(window.location.pathname, {
-      category: cat,
-      articleId: null,
-      tag: null,
-      author: null,
-      planId: null,
-      productId: null,
-      subCategory: options?.subCategory ?? null,
-    });
+  // 所有站內導覽的唯一入口：網址跟 state 在同一個事件裡更新，
+  // 不會出現「點了 header，先畫一次舊路由」的空檔。
+  const navigate = (next: AppRoute) => {
+    const nextUrl = buildRouteUrl(window.location.pathname, next);
     if (nextUrl !== window.location.pathname + window.location.search) {
       window.history.pushState({}, '', nextUrl);
     }
+    setRoute(next);
+    scrollToTop();
+  };
 
+  const [loginPageDefaultRegister, setLoginPageDefaultRegister] = useState(false);
+  // Bumped on every navigation into 會員中心 and used as LoginPage's key, so the header's 登入／註冊
+  // buttons still reset the form even when we are already on that page (the route itself doesn't change).
+  const [loginPageResetKey, setLoginPageResetKey] = useState(0);
+  const [preLoginRoute, setPreLoginRoute] = useState<AppRoute | null>(null);
+  const { user } = useAuth();
+
+  const goToCategory = (cat: string, options?: { register?: boolean; subCategory?: string }) => {
     if (cat === '會員中心') {
       if (route.category !== '會員中心') setPreLoginRoute(route);
       setLoginPageDefaultRegister(!!options?.register);
       setLoginPageResetKey((key) => key + 1);
     }
-
-    setRoute({ category: cat, articleId: null, tag: null, author: null, planId: null, productId: null, subCategory: options?.subCategory ?? null });
-    scrollToTop();
+    navigate(createRoute(cat, { subCategory: options?.subCategory ?? null }));
   };
 
   const returnAfterLogin = () => {
-    const target: AppRoute = preLoginRoute && preLoginRoute.category !== '會員中心' && preLoginRoute.category !== '會員招募'
-      ? preLoginRoute
-      : { category: '會員專區', articleId: null, tag: null, author: null, planId: null, productId: null };
-
-    const nextUrl = buildRouteUrl(window.location.pathname, target);
-    if (nextUrl !== window.location.pathname + window.location.search) {
-      window.history.pushState({}, '', nextUrl);
-    }
-
-    setRoute(target);
+    const canReturn = preLoginRoute && preLoginRoute.category !== '會員中心' && preLoginRoute.category !== '會員招募';
     setPreLoginRoute(null);
-    scrollToTop();
+    navigate(canReturn ? preLoginRoute : createRoute('會員專區'));
   };
 
   const openArticle = (id: number) => {
-    setRoute((current) => ({ ...current, articleId: id, tag: null, author: null, planId: null, productId: null }));
-    scrollToTop();
+    navigate({ ...route, articleId: id, tag: null, author: null, planId: null, productId: null });
   };
 
-  const goToTag = (tag: string) => {
-    setRoute({ category: '最新文章', articleId: null, tag, author: null, planId: null, productId: null });
-    scrollToTop();
-  };
-
-  const goToAuthor = (author: string) => {
-    setRoute({ category: '最新文章', articleId: null, tag: null, author, planId: null, productId: null });
-    scrollToTop();
-  };
-
-  const openPlan = (id: number) => {
-    setRoute((current) => ({ ...current, planId: id }));
-    scrollToTop();
-  };
+  const goToTag = (tag: string) => navigate(createRoute('最新文章', { tag }));
+  const goToAuthor = (author: string) => navigate(createRoute('最新文章', { author }));
+  const openPlan = (id: number) => navigate({ ...route, planId: id });
+  const openProduct = (productId: number | null) => navigate(createRoute('信仰好物', { productId }));
 
   const showCategoryBar = (currentCategory === '首頁' || currentCategory === '首頁2' || NEWS_CATEGORIES.includes(currentCategory) || !!currentArticleId);
-  const isUnknownRoute = !currentArticleId && !currentTag && !currentAuthor
-    && !paymentType && !NEWS_CATEGORIES.includes(currentCategory) && !SPECIAL_CATEGORIES.has(currentCategory);
+  const notFound = <NotFoundPage onGoHome={() => goToCategory('首頁')} />;
+
+  // 優先順序：文章 > 作者 > 標籤 > 分類；對不上任何頁面就是 404
+  const renderPage = () => {
+    if (currentArticleId) {
+      return <ArticleDetail articleId={currentArticleId} openArticle={openArticle} goToCategory={goToCategory} goToTag={goToTag} goToAuthor={goToAuthor} />;
+    }
+    if (currentAuthor) return <AuthorResultsPage author={currentAuthor} openArticle={openArticle} />;
+    if (currentTag) return <TagResultsPage tag={currentTag} openArticle={openArticle} />;
+
+    const StaticPage = STATIC_PAGES[currentCategory];
+    if (StaticPage) return <StaticPage />;
+
+    switch (currentCategory) {
+      case '首頁':
+        return <HomeAccordion openArticle={openArticle} />;
+      case '首頁2':
+        return <HomeNewsGrid openArticle={openArticle} goToCategory={goToCategory} />;
+      case '專欄':
+        return <ColumnPage openArticle={openArticle} initialSubCategory={currentSubCategory} />;
+      case '影響力聯盟':
+        return <ImpactAlliancePage openArticle={openArticle} />;
+      case '信仰好物':
+        return currentProductId
+          ? <ProductDetail key={currentProductId} productId={currentProductId} onBack={() => openProduct(null)} onAddToCart={addToCart} onSelectProduct={openProduct} />
+          : <ProductGallery onSelectProduct={openProduct} onAddToCart={addToCart} />;
+      case '奉獻':
+        return currentPlanId ? <DonationPlanDetail planId={currentPlanId} /> : <DonationGallery openPlan={openPlan} />;
+      case '會員中心':
+        return <LoginPage key={loginPageResetKey} onLoginSuccess={returnAfterLogin} initialRegister={loginPageDefaultRegister} />;
+      case '會員招募':
+        return <MembershipPage goToCategory={goToCategory} />;
+      case '會員專區':
+        return user ? <MemberDashboard goToCategory={goToCategory} /> : <LoginPage onLoginSuccess={returnAfterLogin} />;
+      case '活動報名':
+        return <EventRegistrationPage goToCategory={goToCategory} />;
+      case '全版閱讀':
+        return <EpaperPage goToCategory={goToCategory} />;
+      case '付款結果':
+        return paymentType
+          ? <PaymentResultPage type={paymentType} reference={paymentReference ?? null} onOrderPaid={clearCart} goToCategory={goToCategory} />
+          : notFound;
+      default:
+        return NEWS_CATEGORIES.includes(currentCategory)
+          ? <CategoryList category={currentCategory} openArticle={openArticle} initialSubCategory={currentSubCategory} />
+          : notFound;
+    }
+  };
 
   return (
     <div className="font-sans relative">
       <SplashAd linkUrl="https://www.ct.org.tw" />
       <Header
         user={user}
-        goToCategory={goToCategory} 
-        showCategoryBar={showCategoryBar} 
+        goToCategory={goToCategory}
+        showCategoryBar={showCategoryBar}
         cartItems={cartItems}
         onOpenCart={() => { setHasOpenedCart(true); setIsCartOpen(true); }}
         onOpenSearch={() => { setHasOpenedSearch(true); setIsSearchOpen(true); }}
       />
 
-
       <main className="w-full min-h-[100dvh] page-transition" key={`${currentCategory}-${currentArticleId}-${currentTag}-${currentAuthor}`}>
         <Suspense fallback={<RouteFallback />}>
-        {currentAuthor && !currentArticleId && (
-          <AuthorResultsPage author={currentAuthor} openArticle={openArticle} />
-        )}
-
-        {currentTag && !currentAuthor && !currentArticleId && (
-          <TagResultsPage tag={currentTag} openArticle={openArticle} />
-        )}
-
-        {currentCategory === '首頁' && !currentArticleId && !currentTag && !currentAuthor && (
-          <HomeAccordion openArticle={openArticle} />
-        )}
-
-        {currentCategory === '首頁2' && !currentArticleId && !currentTag && !currentAuthor && (
-          <HomeNewsGrid openArticle={openArticle} goToCategory={goToCategory} />
-        )}
-
-        {currentCategory === '專欄' && !currentArticleId && !currentTag && !currentAuthor && (
-          <ColumnPage openArticle={openArticle} initialSubCategory={currentSubCategory} />
-        )}
-
-        {currentCategory === '影響力聯盟' && !currentArticleId && !currentTag && !currentAuthor && (
-          <ImpactAlliancePage openArticle={openArticle} />
-        )}
-
-        {NEWS_CATEGORIES.includes(currentCategory) && !currentArticleId && !currentTag && !currentAuthor && currentCategory !== '專欄' && currentCategory !== '影響力聯盟' && (
-          <CategoryList category={currentCategory} openArticle={openArticle} initialSubCategory={currentSubCategory} />
-        )}
-
-        {currentArticleId && (
-          <ArticleDetail articleId={currentArticleId} openArticle={openArticle} goToCategory={goToCategory} goToTag={goToTag} goToAuthor={goToAuthor} />
-        )}
-
-        {!currentArticleId && (currentCategory === '信仰好物' && !currentProductId) && (
-          <ProductGallery
-            onSelectProduct={(productId) => { setRoute((current) => ({ ...current, productId })); scrollToTop(); }}
-            onAddToCart={addToCart}
-          />
-        )}
-
-        {!currentArticleId && (currentCategory === '信仰好物' && currentProductId) && (
-          <ProductDetail
-            productId={currentProductId}
-            onBack={() => { setRoute((current) => ({ ...current, productId: null })); scrollToTop(); }}
-            onAddToCart={addToCart}
-            onSelectProduct={(productId) => { setRoute((current) => ({ ...current, productId })); scrollToTop(); }}
-          />
-        )}
-
-        {!currentArticleId && (currentCategory === '奉獻' && !currentPlanId) && (
-          <DonationGallery openPlan={openPlan} />
-        )}
-
-        {!currentArticleId && (currentCategory === '奉獻' && currentPlanId) && (
-          <DonationPlanDetail planId={currentPlanId} />
-        )}
-
-        {!currentArticleId && currentCategory === '會員中心' && (
-          <LoginPage onLoginSuccess={returnAfterLogin} initialRegister={loginPageDefaultRegister} resetKey={loginPageResetKey} />
-        )}
-
-        {!currentArticleId && currentCategory === '會員招募' && (
-          <MembershipPage goToCategory={goToCategory} />
-        )}
-
-        {!currentArticleId && currentCategory === '會員專區' && (
-          user
-            ? <MemberDashboard goToCategory={goToCategory} />
-            : <LoginPage onLoginSuccess={returnAfterLogin} />
-        )}
-
-        {!currentArticleId && currentCategory === '活動報名' && (
-          <EventRegistrationPage goToCategory={goToCategory} />
-        )}
-
-        {!currentArticleId && currentCategory === '全版閱讀' && (
-          <EpaperPage goToCategory={goToCategory} />
-        )}
-
-        {!currentArticleId && currentCategory === '關於我們' && (
-          <AboutPage />
-        )}
-
-        {!currentArticleId && currentCategory === '新聞連絡' && (
-          <ContactPage />
-        )}
-
-        {!currentArticleId && currentCategory === '我要投稿' && (
-          <SubmitPage />
-        )}
-
-        {!currentArticleId && currentCategory === '版權隱私權聲明' && (
-          <PrivacyPage />
-        )}
-
-        {!currentArticleId && currentCategory === '財務報表' && (
-          <FinancialPage />
-        )}
-
-        {!currentArticleId && currentCategory === '客戶服務' && (
-          <CustomerServicePage />
-        )}
-
-        {!currentArticleId && currentCategory === '申請合作' && (
-          <PartnershipPage />
-        )}
-
-        {!currentArticleId && currentCategory === '論壇Line貼圖' && (
-          <LineStickersPage />
-        )}
-
-        {!currentArticleId && currentCategory === '祝福卡申辦/捐款' && (
-          <BlessingCardPage />
-        )}
-
-        {!currentArticleId && currentCategory === '付款結果' && paymentType && (
-          <PaymentResultPage
-            type={paymentType}
-            reference={paymentReference ?? null}
-            onOrderPaid={clearCart}
-            goToCategory={goToCategory}
-          />
-        )}
-
-        {isUnknownRoute && <NotFoundPage onGoHome={() => goToCategory('首頁')} />}
+          {renderPage()}
         </Suspense>
       </main>
 
@@ -416,13 +297,8 @@ export default function App() {
           <SearchModal
             isOpen={isSearchOpen}
             onClose={() => setIsSearchOpen(false)}
-            onSelectArticle={(id) => {
-              openArticle(id);
-            }}
-            onSelectProduct={(id) => {
-              setRoute({ category: '信仰好物', articleId: null, tag: null, author: null, planId: null, productId: id });
-              scrollToTop();
-            }}
+            onSelectArticle={openArticle}
+            onSelectProduct={openProduct}
             goToCategory={goToCategory}
           />
         )}

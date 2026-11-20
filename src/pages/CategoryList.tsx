@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useState } from 'react';
 import type { NewsItem } from '../types';
 import { getNewsByCategory, getPopularNews } from '../api/news';
 import { getAd } from '../api/ads';
@@ -151,18 +151,20 @@ function ArticleRow({ news, openArticle }: ArticleProps) {
 // ─── Page ────────────────────────────────────────────────────────────────────
 
 export default function CategoryList({ category, openArticle, initialSubCategory }: CategoryListProps) {
-  const [selectedSubCategory, setSelectedSubCategory] = useState('全部');
   const subCategoryTabs = SUB_CATEGORY_TABS[category];
   const isMagazineLayout = category === MAGAZINE_CATEGORY;
+  const resolveSubCategory = (sub?: string | null) => (sub && subCategoryTabs?.includes(sub) ? sub : '全部');
+  const [selectedSubCategory, setSelectedSubCategory] = useState(() => resolveSubCategory(initialSubCategory));
 
   // Header submenu links land here with a specific sub-category pre-selected
-  // (e.g. 生活情報 → 找工作). Sync it whenever it changes, since navigating
-  // between two sub-categories of the same category doesn't remount this page.
-  useEffect(() => {
-    setSelectedSubCategory(
-      initialSubCategory && subCategoryTabs?.includes(initialSubCategory) ? initialSubCategory : '全部'
-    );
-  }, [category, initialSubCategory, subCategoryTabs]);
+  // (e.g. 生活情報 → 找工作). Navigating between two sub-categories of the same
+  // category doesn't remount this page (and shouldn't refetch), so adjust the tab
+  // during render when the prop changes — React's recommended alternative to an effect.
+  const [syncedSubCategory, setSyncedSubCategory] = useState(initialSubCategory);
+  if (syncedSubCategory !== initialSubCategory) {
+    setSyncedSubCategory(initialSubCategory);
+    setSelectedSubCategory(resolveSubCategory(initialSubCategory));
+  }
 
   const { data, error, isLoading, reload } = useAsyncData(
     `news-category:${category}`,

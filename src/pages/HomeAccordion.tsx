@@ -1,9 +1,10 @@
-import { useState, useLayoutEffect, useRef, MouseEvent, TouchEvent, KeyboardEvent } from 'react';
+import { useState, useLayoutEffect, useMemo, useRef, MouseEvent, TouchEvent, KeyboardEvent } from 'react';
 import { getNewsByCategory } from '../api/news';
 import { getFeaturedVideos, getAccordionAd, FeaturedVideo, FeaturedAd } from '../api/home';
 import { NewsItem } from '../types';
 import { useYouTubePlayer } from '../hooks/useYouTubePlayer';
 import { useAsyncData } from '../hooks/useAsyncData';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import AsyncPageState from '../components/AsyncPageState';
 import { getSafeExternalUrl } from '../utils/navigation';
 import { buildUnsplashSrcSet } from '../utils/responsiveImage';
@@ -74,7 +75,8 @@ export default function HomeAccordion({ openArticle }: HomeAccordionProps) {
   // 滑鼠停留、鍵盤聚焦或手動切換後就停掉自動輪播，避免讀到一半標題被抽走。
   const [isCarouselPaused, setIsCarouselPaused] = useState(false);
   const [headerHeight, setHeaderHeight] = useState(170);
-  const [isMobileLayout, setIsMobileLayout] = useState(() => window.innerWidth < 768);
+  // 跟 Tailwind 的 md 斷點（768px）同一條線
+  const isMobileLayout = useMediaQuery('(max-width: 767px)');
   const [pinnedHeight, setPinnedHeight] = useState(() => window.innerHeight);
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLIFrameElement>(null);
@@ -94,7 +96,10 @@ export default function HomeAccordion({ openArticle }: HomeAccordionProps) {
     },
     null,
   );
-  const panels: AccordionPanel[] = data ? buildPanels(data.newsByCategory, data.videos, data.accordionAd) : [];
+  const panels = useMemo<AccordionPanel[]>(
+    () => (data ? buildPanels(data.newsByCategory, data.videos, data.accordionAd) : []),
+    [data],
+  );
 
   // Find the index of the video panel to know when it's active
   const videoPanelIndex = panels.findIndex((p) => p.type === 'video');
@@ -103,13 +108,20 @@ export default function HomeAccordion({ openArticle }: HomeAccordionProps) {
   // ── YouTube hook ────────────────────────────────────────────────────────────
   const { play, pause, mute } = useYouTubePlayer(
     videoRef,
-    [videoCarouselIndex],
+    videoCarouselIndex,
     {
       enabled: isVideoActive,
       isMuted,
       onPlayStateChange: setIsPlaying,
     },
   );
+
+  // 第一次點擊開始播放，之後在播放／暫停之間切換
+  const toggleVideo = () => {
+    if (!videoStarted) setVideoStarted(true);
+    else if (isPlaying) pause();
+    else play();
+  };
 
   // ── Header height measurement ───────────────────────────────────────────────
   useLayoutEffect(() => {
@@ -120,7 +132,6 @@ export default function HomeAccordion({ openArticle }: HomeAccordionProps) {
     const update = () => {
       const header = document.querySelector('header');
       if (header) setHeaderHeight(header.offsetHeight);
-      setIsMobileLayout(window.innerWidth < 768);
 
       const h = window.innerHeight;
       if (Math.abs(h - pinnedHeightRef.current) > PIN_THRESHOLD) {
@@ -155,7 +166,7 @@ export default function HomeAccordion({ openArticle }: HomeAccordionProps) {
       });
     }, 5000);
     return () => clearInterval(timer);
-  }, [panels.length, isCarouselPaused]);
+  }, [panels, isCarouselPaused]);
 
   const stepCarousel = (index: number, groupLength: number, delta: number) => {
     setIsCarouselPaused(true);
@@ -186,8 +197,7 @@ export default function HomeAccordion({ openArticle }: HomeAccordionProps) {
       }
 
       if (type === 'video') {
-        if (!videoStarted) setVideoStarted(true);
-        else isPlaying ? pause() : play();
+        toggleVideo();
       } else if (type === 'news' && newsId) {
         openArticle(newsId);
       }
@@ -208,8 +218,7 @@ export default function HomeAccordion({ openArticle }: HomeAccordionProps) {
     }
 
     if (type === 'video') {
-      if (!videoStarted) setVideoStarted(true);
-      else isPlaying ? pause() : play();
+      toggleVideo();
     } else if (type === 'news' && newsId) {
       openArticle(newsId);
     }
@@ -339,8 +348,7 @@ export default function HomeAccordion({ openArticle }: HomeAccordionProps) {
               onClick={(e) => handlePanelClick(e, index, 'video')}
               onTouchEnd={(e) => handlePanelClick(e, index, 'video')}
               {...panelA11yProps(index, `影片專區：${video.title}`, () => {
-                if (!videoStarted) setVideoStarted(true);
-                else isPlaying ? pause() : play();
+                toggleVideo();
               })}
               style={{ touchAction: 'manipulation' }}
             >
@@ -474,7 +482,7 @@ export default function HomeAccordion({ openArticle }: HomeAccordionProps) {
               const isHorizontalSwipe = Math.abs(deltaX) > 40 && Math.abs(deltaX) > Math.abs(deltaY) * 1.5;
               // 只要手指有明顯位移就不當成點擊，避免「想滑卻滑不夠」直接跳進文章
               if (!isHorizontalSwipe && (Math.abs(deltaY) > 12 || Math.abs(deltaX) > 10)) return;
-              if ((window.innerWidth < 768 || index === activeIndex) && isHorizontalSwipe) {
+              if ((isMobileLayout || index === activeIndex) && isHorizontalSwipe) {
                 if (e.cancelable) e.preventDefault();
                 e.stopPropagation();
                 if (deltaX < 0) {

@@ -22,6 +22,12 @@ function splitAtMiddleHeading(html: string): [string, string] {
     return [html.slice(0, positions[Math.floor(positions.length / 2)]), html.slice(positions[Math.floor(positions.length / 2)])];
 }
 
+/** 還沒有真實內文的文章用佔位內文：前兩段之後插播廣告。 */
+function splitAfterSecondParagraph(html: string): [string, string] {
+    const match = html.match(/(.*?<\/p>\s*.*?<\/p>)(.*)/s);
+    return match ? [match[1], match[2]] : [html, ''];
+}
+
 interface ArticleDetailProps {
     articleId: number;
     openArticle: (id: number) => void;
@@ -32,7 +38,8 @@ interface ArticleDetailProps {
 
 export default function ArticleDetail({ articleId, openArticle, goToCategory, goToTag, goToAuthor }: ArticleDetailProps) {
     const [toastMessage, setToastMessage] = useState<string | null>(null);
-    const [isSaved, setIsSaved] = useState(false);
+    // 使用者在這次載入結果上按過收藏才有值；重新載入（例如登入狀態改變）後回到伺服器給的狀態
+    const [savedToggle, setSavedToggle] = useState<{ source: unknown; saved: boolean } | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const { isLoggedIn } = useAuth();
@@ -53,7 +60,12 @@ export default function ArticleDetail({ articleId, openArticle, goToCategory, go
             ]);
             if (!article) throw new Error('找不到文章');
             const popularNews = popular.filter((news) => news.id !== articleId).slice(0, 5);
-            return { article, recommendedNews, popularNews, content, saved, topAd, inlineAd, sidebarAd };
+            // 載入時淨化一次就好，不要每次 render（按收藏、跳 toast）都重跑整篇 DOMPurify
+            const [bodyBefore, bodyAfter] = article.content
+                ? splitAtMiddleHeading(DOMPurify.sanitize(article.content))
+                : splitAfterSecondParagraph(DOMPurify.sanitize(content.part1));
+            const placeholderTail = article.content ? null : DOMPurify.sanitize(content.part2);
+            return { article, recommendedNews, popularNews, bodyBefore, bodyAfter, placeholderTail, saved, topAd, inlineAd, sidebarAd };
         },
         null,
     );
@@ -68,29 +80,13 @@ export default function ArticleDetail({ articleId, openArticle, goToCategory, go
         if (toastTimer.current) clearTimeout(toastTimer.current);
     }, []);
 
-    useEffect(() => {
-        if (!data) return;
-        setIsSaved(data.saved);
-    }, [data]);
-
     if (error) return <AsyncPageState error={error} onRetry={reload} />;
     if (isLoading || !data) return <AsyncPageState />;
 
-    const { article, recommendedNews, popularNews, content, topAd, inlineAd, sidebarAd } = data;
+    const { article, recommendedNews, popularNews, bodyBefore, bodyAfter, placeholderTail, topAd, inlineAd, sidebarAd } = data;
     const articleTags = getArticleTags(article);
+    const isSaved = savedToggle?.source === data ? savedToggle.saved : data.saved;
 
-    const { part1: dummyContentPart1, part2: dummyContentPart2 } = content;
-    let firstPart = dummyContentPart1;
-    let secondPart = '';
-    if (!article.content) {
-        const match = dummyContentPart1.match(new RegExp("(.*?</p>\\s*.*?</p>)(.*)", "s"));
-        if (match) {
-            firstPart = match[1];
-            secondPart = match[2];
-        }
-    }
-
-    // 放在 return ( 之前
     const handleShare = async (type: 'fb' | 'ig' | 'lin') => {
         const url = encodeURIComponent(window.location.href);
         switch (type) {
@@ -118,7 +114,7 @@ export default function ArticleDetail({ articleId, openArticle, goToCategory, go
             setIsSaving(true);
             if (isSaved) await removeSavedArticle(article.id, isLoggedIn);
             else await saveArticle(article.id, isLoggedIn);
-            setIsSaved((value) => !value);
+            setSavedToggle({ source: data, saved: !isSaved });
             showToast(isSaved ? '已取消收藏' : '已加入收藏！');
         } catch (saveError) {
             showToast(saveError instanceof Error ? saveError.message : '收藏操作失敗，請稍後再試');
@@ -243,25 +239,12 @@ export default function ArticleDetail({ articleId, openArticle, goToCategory, go
                             </div>
                         )}
 
-                        {article.content ? (
-                            (() => {
-                                const [before, after] = splitAtMiddleHeading(DOMPurify.sanitize(article.content));
-                                return (
-                                    <>
-                                        <div dangerouslySetInnerHTML={{ __html: before }} />
-                                        {inlineAd && <InlineArticleBanner ad={inlineAd} />}
-                                        {after && <div dangerouslySetInnerHTML={{ __html: after }} />}
-                                    </>
-                                );
-                            })()
-                        ) : (
+                        <div dangerouslySetInnerHTML={{ __html: bodyBefore }} />
+                        {inlineAd && <InlineArticleBanner ad={inlineAd} />}
+                        {bodyAfter && <div dangerouslySetInnerHTML={{ __html: bodyAfter }} />}
+
+                        {placeholderTail !== null && (
                             <>
-                                <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(firstPart) }} />
-
-                                {inlineAd && <InlineArticleBanner ad={inlineAd} />}
-
-                                {secondPart && <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(secondPart) }} />}
-
                                 {/* 上下各一張全寬圖，取代原本左右並排（並排在窄欄寬會擠成兩條細長圖）*/}
                                 <div className="my-10 md:my-16 flex flex-col gap-4 md:gap-6">
                                     <div className="w-full aspect-[832/470] bg-theme-text/5 border border-theme-text/10 overflow-hidden rounded-sm">
@@ -272,7 +255,7 @@ export default function ArticleDetail({ articleId, openArticle, goToCategory, go
                                     </div>
                                 </div>
 
-                                <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(dummyContentPart2) }} />
+                                <div dangerouslySetInnerHTML={{ __html: placeholderTail }} />
                             </>
                         )}
 

@@ -54,10 +54,8 @@ async function request<T>(
       cache: options.cache ?? (token ? 'no-store' : 'default'),
     });
 
-    if (response.status === 401) {
-      clearAllAuthStorage();
-      window.dispatchEvent(new CustomEvent('auth:expired'));
-    }
+    // 清掉 session 會通知 useAuth 的訂閱者，畫面自動回到未登入狀態
+    if (response.status === 401) clearAllAuthStorage();
 
     const contentType = response.headers.get('content-type') ?? '';
     const responseBody = response.status === 204

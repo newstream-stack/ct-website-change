@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { getNewsByCategory } from '../api/news';
 import { getColumnists } from '../api/columnists';
 import AsyncPageState from './AsyncPageState';
@@ -14,13 +14,16 @@ interface ColumnPageProps {
 const COLUMN_TABS = ['好牧人', '天路客', '國度之聲'];
 
 export default function ColumnPage({ openArticle, initialSubCategory }: ColumnPageProps) {
-  const [activeTab, setActiveTab] = useState('好牧人');
+  const resolveTab = (sub?: string | null) => (sub && COLUMN_TABS.includes(sub) ? sub : '好牧人');
+  const [activeTab, setActiveTab] = useState(() => resolveTab(initialSubCategory));
 
   // Header submenu links (專欄 → 天路客 etc.) land here with a specific tab
-  // pre-selected; sync it since switching tabs within 專欄 doesn't remount.
-  useEffect(() => {
-    setActiveTab(initialSubCategory && COLUMN_TABS.includes(initialSubCategory) ? initialSubCategory : '好牧人');
-  }, [initialSubCategory]);
+  // pre-selected; switching tabs within 專欄 doesn't remount, so adjust during render.
+  const [syncedSubCategory, setSyncedSubCategory] = useState(initialSubCategory);
+  if (syncedSubCategory !== initialSubCategory) {
+    setSyncedSubCategory(initialSubCategory);
+    setActiveTab(resolveTab(initialSubCategory));
+  }
 
   // Get featured articles
   const { data, error, isLoading, reload } = useAsyncData(

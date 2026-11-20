@@ -10,7 +10,12 @@ export interface AppRoute {
   paymentReference?: string | null;
 }
 
-const toPositiveInteger = (value: string | null): number | null => {
+/** 建立指定分類的 route，其餘欄位清空；需要帶參數時用 patch 覆蓋。 */
+export function createRoute(category: string, patch: Partial<AppRoute> = {}): AppRoute {
+  return { category, articleId: null, tag: null, author: null, planId: null, productId: null, subCategory: null, ...patch };
+}
+
+const toPositiveInteger =(value: string | null): number | null => {
   if (!value) return null;
   const parsed = Number(value);
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
