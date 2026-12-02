@@ -17,19 +17,12 @@ interface HomeNewsGridProps {
   goToCategory: (category: string, options?: { subCategory?: string }) => void;
 }
 
-const SECTION_CATEGORIES = ['基督教論壇報', '人物見證', '專欄', '生活情報'] as const;
 const COLUMN_SECTIONS = [
   { key: '好牧人', eyebrow: 'Good Shepherd' },
   { key: '天路客', eyebrow: 'Pilgrim Voices' },
   { key: '國度之聲', eyebrow: 'Kingdom Voices' },
 ] as const;
 const LIFE_SUB_CATEGORIES = ['全部', '找工作', '找服務', '找學習', '找活動', '論壇消息', '桌布'] as const;
-
-const TODAY_LABEL = new Date().toLocaleDateString('zh-TW', {
-  month: 'long',
-  day: 'numeric',
-  weekday: 'short',
-});
 
 function ModernSectionHeader({
   eyebrow,
@@ -373,6 +366,8 @@ export default function HomeNewsGrid({ openArticle, goToCategory }: HomeNewsGrid
   const [activeHeroIndex, setActiveHeroIndex] = useState(0);
   const [isHeroPaused, setIsHeroPaused] = useState(false);
   const [activeLifeSub, setActiveLifeSub] = useState<(typeof LIFE_SUB_CATEGORIES)[number]>('全部');
+  const heroTouchStartX = useRef<number | null>(null);
+  const heroSwipedRef = useRef(false);
 
   const { data, error, isLoading, reload } = useAsyncData(
     'home-news-grid-v2',
@@ -415,8 +410,6 @@ export default function HomeNewsGrid({ openArticle, goToCategory }: HomeNewsGrid
   }
 
   const heroStories = data.latest.slice(0, 4);
-  const sideFeatureStories =
-    data.latest.length >= 6 ? data.latest.slice(4, 6) : data.latest.slice(1, 3);
   const safeHeroIndex = activeHeroIndex % heroStories.length;
   const spotlightStory = heroStories[safeHeroIndex];
 
@@ -436,240 +429,156 @@ export default function HomeNewsGrid({ openArticle, goToCategory }: HomeNewsGrid
 
   return (
     <div className="pt-[132px] md:pt-40 pb-36 md:pb-28 min-h-screen bg-theme-bg text-theme-text">
-      {/* ── 0. Daily Greeting & Grace Card Strip ── */}
-      <section className="max-w-[90rem] mx-auto px-5 sm:px-6 md:px-12 lg:px-20 mb-5 md:mb-6">
-        <DailyGreetingBar />
-      </section>
+      <h1 className="sr-only">IMPACT 基督教論壇報</h1>
 
-      {/* ── 1. Contemporary Minimal Masthead & Pill Ticker ── */}
-      <section className="max-w-[90rem] mx-auto px-5 sm:px-6 md:px-12 lg:px-20 mb-7 md:mb-9">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-5">
-          <div>
-            <p className="font-display text-[11px] font-bold uppercase tracking-[0.28em] text-theme-text/45 mb-1.5">
-              {TODAY_LABEL} · IMPACT DIGITAL EDITION
-            </p>
-            <h1 className="text-3xl sm:text-4xl md:text-6xl font-serif font-black tracking-tight text-theme-text leading-none">
-              今日焦點
-            </h1>
-          </div>
-
-          <div className="-mx-5 px-5 sm:mx-0 sm:px-0 flex items-center gap-2 overflow-x-auto hide-scrollbar pb-1 snap-x">
-            {SECTION_CATEGORIES.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => goToCategory(cat)}
-                className="shrink-0 snap-start rounded-full px-4 py-2 sm:py-1.5 text-xs font-bold bg-[#F4F0EA] text-theme-text/80 hover:bg-theme-text hover:text-theme-bg transition-colors cursor-pointer"
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Soft Pill Ticker */}
-        <div className="flex items-center gap-3 rounded-full bg-[#F4F0EA] pl-2.5 pr-2 py-1.5">
-          <span className="shrink-0 rounded-full bg-brand-red text-white font-sans text-[11px] font-bold px-3 py-1 flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-white" />
-            快訊
-          </span>
-          <button
-            type="button"
-            onClick={() => openArticle(spotlightStory.id)}
-            className="flex-1 min-w-0 text-left font-sans text-xs sm:text-sm font-bold text-theme-text hover:text-brand-red transition-colors truncate cursor-pointer"
-          >
-            {spotlightStory.title}
-          </button>
-          <div className="shrink-0 flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => {
-                setIsHeroPaused(true);
-                setActiveHeroIndex((prev) => (prev - 1 + heroStories.length) % heroStories.length);
-              }}
-              aria-label="上一則焦點"
-              className="w-8 h-8 rounded-full bg-theme-bg text-theme-text/70 hover:bg-theme-text hover:text-theme-bg flex items-center justify-center transition-colors cursor-pointer"
-            >
-              <i className="fas fa-chevron-left text-[10px]" />
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setIsHeroPaused(true);
-                setActiveHeroIndex((prev) => (prev + 1) % heroStories.length);
-              }}
-              aria-label="下一則焦點"
-              className="w-8 h-8 rounded-full bg-theme-bg text-theme-text/70 hover:bg-theme-text hover:text-theme-bg flex items-center justify-center transition-colors cursor-pointer"
-            >
-              <i className="fas fa-chevron-right text-[10px]" />
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* ── 2. Contemporary Magazine Bento Hero ── */}
+      {/* ── 1. Full-Width Spotlight Hero Carousel (Mobile Swipeable) ── */}
       <section
-        className="max-w-[90rem] mx-auto px-5 sm:px-6 md:px-12 lg:px-20 mb-14 md:mb-20"
+        className="max-w-[90rem] mx-auto px-4 sm:px-6 md:px-12 lg:px-20 mb-6 md:mb-8"
         onMouseEnter={() => setIsHeroPaused(true)}
         onMouseLeave={() => setIsHeroPaused(false)}
       >
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* Left 8 Cols: Cover Story Stage (832x470 ratio) */}
-          <div className="lg:col-span-8 relative rounded-3xl overflow-hidden bg-black flex flex-col justify-between">
-            <button
-              type="button"
-              onClick={() => openArticle(spotlightStory.id)}
-              aria-label={`閱讀頭條：${spotlightStory.title}`}
-              className="group relative w-full aspect-[832/470] text-left flex flex-col justify-between p-5 sm:p-7 md:p-9 cursor-pointer"
-            >
-              <img
-                key={spotlightStory.id}
-                src={spotlightStory.imageUrl}
-                alt={spotlightStory.title}
-                loading="eager"
-                decoding="async"
-                className="absolute inset-0 w-full h-full object-cover opacity-95 group-hover:opacity-100 transition-opacity duration-500"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/15 pointer-events-none" />
+        <div
+          className="relative rounded-2xl sm:rounded-3xl overflow-hidden bg-black flex flex-col justify-between"
+          onTouchStart={(e) => {
+            heroTouchStartX.current = e.touches[0]?.clientX ?? null;
+            heroSwipedRef.current = false;
+          }}
+          onTouchEnd={(e) => {
+            if (heroTouchStartX.current === null || heroStories.length <= 1) return;
+            const endX = e.changedTouches[0]?.clientX ?? heroTouchStartX.current;
+            const deltaX = endX - heroTouchStartX.current;
+            heroTouchStartX.current = null;
+            if (Math.abs(deltaX) > 40) {
+              heroSwipedRef.current = true;
+              setIsHeroPaused(true);
+              setActiveHeroIndex((prev) =>
+                deltaX < 0
+                  ? (prev + 1) % heroStories.length
+                  : (prev - 1 + heroStories.length) % heroStories.length,
+              );
+            }
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              if (heroSwipedRef.current) {
+                heroSwipedRef.current = false;
+                return;
+              }
+              openArticle(spotlightStory.id);
+            }}
+            aria-label={`閱讀頭條：${spotlightStory.title}`}
+            className="group relative w-full aspect-[832/470] lg:max-h-[560px] text-left flex flex-col justify-between p-4 sm:p-7 md:p-10 lg:p-12 cursor-pointer"
+          >
+            <img
+              key={spotlightStory.id}
+              src={spotlightStory.imageUrl}
+              alt={spotlightStory.title}
+              loading="eager"
+              decoding="async"
+              className="absolute inset-0 w-full h-full object-cover opacity-95 group-hover:opacity-100 transition-opacity duration-500"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/15 pointer-events-none" />
 
-              {/* Top Pill Badges */}
-              <div className="relative z-10 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <span className="rounded-full bg-brand-red text-white text-[10px] sm:text-[11px] font-bold tracking-wider px-3 py-1">
-                    焦點封面
-                  </span>
-                  <span className="rounded-full bg-black/50 text-white/95 text-[10px] sm:text-[11px] font-medium tracking-wider px-3 py-1">
-                    {spotlightStory.subCategory || spotlightStory.category}
-                  </span>
-                </div>
-                <span className="rounded-full bg-black/45 text-white/85 font-display text-[10px] sm:text-[11px] font-bold tracking-[0.2em] px-3 py-1">
-                  0{safeHeroIndex + 1} / 0{heroStories.length}
+            {/* Top Pill Badges */}
+            <div className="relative z-10 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <span className="rounded-full bg-brand-red text-white text-[10px] sm:text-xs font-bold tracking-wider px-2.5 sm:px-3.5 py-1">
+                  焦點封面
+                </span>
+                <span className="rounded-full bg-black/50 text-white/95 text-[10px] sm:text-xs font-medium tracking-wider px-2.5 sm:px-3.5 py-1">
+                  {spotlightStory.subCategory || spotlightStory.category}
                 </span>
               </div>
+              <span className="rounded-full bg-black/45 text-white/85 font-display text-[10px] sm:text-xs font-bold tracking-[0.2em] px-2.5 sm:px-3 py-1">
+                0{safeHeroIndex + 1} / 0{heroStories.length}
+              </span>
+            </div>
 
-              {/* Bottom Headline */}
-              <div className="relative z-10 max-w-2xl">
-                <h2 className="text-xl sm:text-3xl md:text-4xl font-serif font-black text-white leading-tight tracking-tight mb-2 sm:mb-3 line-clamp-2">
-                  {spotlightStory.title}
-                </h2>
-                <p className="hidden sm:line-clamp-2 text-xs sm:text-sm md:text-base text-white/80 leading-relaxed mb-4">
-                  {spotlightStory.excerpt}
-                </p>
-                <div className="flex items-center justify-between gap-4 text-xs text-white/75">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="font-bold text-white truncate">{spotlightStory.author}</span>
-                    <span className="w-1 h-1 rounded-full bg-white/40 shrink-0" />
-                    <span className="shrink-0">{formatArticleDate(spotlightStory.date, { withYear: true })}</span>
-                  </div>
-                  <span className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-white text-theme-text group-hover:bg-brand-red group-hover:text-white font-bold px-3.5 sm:px-4 py-1.5 transition-colors">
-                    閱讀全文 <i className="fas fa-arrow-right text-[9px]" />
-                  </span>
-                </div>
+            {/* Bottom Headline & Meta (no "閱讀全文" button) */}
+            <div className="relative z-10 max-w-3xl">
+              <h2 className="text-lg sm:text-3xl md:text-4xl lg:text-5xl font-serif font-black text-white leading-tight tracking-tight mb-1.5 sm:mb-3 line-clamp-2">
+                {spotlightStory.title}
+              </h2>
+              <p className="hidden sm:line-clamp-2 text-sm md:text-base text-white/85 leading-relaxed mb-4 max-w-2xl">
+                {spotlightStory.excerpt}
+              </p>
+              <div className="flex items-center gap-2 sm:gap-2.5 text-[11px] sm:text-xs text-white/75">
+                <span className="font-bold text-white truncate">{spotlightStory.author}</span>
+                <span className="w-1 h-1 rounded-full bg-white/40 shrink-0" />
+                <span className="shrink-0">{formatArticleDate(spotlightStory.date, { withYear: true })}</span>
               </div>
-            </button>
+            </div>
+          </button>
 
-            {/* Bottom Segmented Switcher Bar */}
-            {heroStories.length > 1 && (
-              <div className="relative z-10 bg-[#151412] px-5 sm:px-7 py-3.5 flex items-center gap-3">
-                <div className="flex-1 grid grid-cols-4 gap-2.5">
-                  {heroStories.map((story, idx) => {
-                    const isCurrent = idx === safeHeroIndex;
-                    return (
-                      <button
-                        key={story.id}
-                        type="button"
-                        onClick={() => {
-                          setIsHeroPaused(true);
-                          setActiveHeroIndex(idx);
-                        }}
-                        aria-label={`切換頭條 ${idx + 1}：${story.title}`}
-                        className="group/seg text-left py-1 cursor-pointer"
-                      >
-                        <div className="h-1 w-full bg-white/20 rounded-full overflow-hidden mb-1.5">
-                          <div
-                            className={`h-full rounded-full transition-all duration-300 ${
-                              isCurrent ? 'w-full bg-brand-red' : 'w-0 group-hover/seg:w-full group-hover/seg:bg-white/50'
-                            }`}
-                          />
-                        </div>
-                        <span
-                          className={`hidden sm:block text-[11px] font-medium truncate transition-colors ${
-                            isCurrent ? 'text-white' : 'text-white/45 group-hover/seg:text-white/80'
+          {/* Bottom Segmented Switcher Bar */}
+          {heroStories.length > 1 && (
+            <div className="relative z-10 bg-[#151412] px-4 sm:px-7 py-3 sm:py-3.5 flex items-center gap-3">
+              <div className="flex-1 grid grid-cols-4 gap-2 sm:gap-3">
+                {heroStories.map((story, idx) => {
+                  const isCurrent = idx === safeHeroIndex;
+                  return (
+                    <button
+                      key={story.id}
+                      type="button"
+                      onClick={() => {
+                        setIsHeroPaused(true);
+                        setActiveHeroIndex(idx);
+                      }}
+                      aria-label={`切換頭條 ${idx + 1}：${story.title}`}
+                      className="group/seg text-left py-1.5 sm:py-1 cursor-pointer"
+                    >
+                      <div className="h-1 w-full bg-white/20 rounded-full overflow-hidden sm:mb-1.5">
+                        <div
+                          className={`h-full rounded-full transition-all duration-300 ${
+                            isCurrent ? 'w-full bg-brand-red' : 'w-0 group-hover/seg:w-full group-hover/seg:bg-white/50'
                           }`}
-                        >
-                          {story.title}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="shrink-0 flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsHeroPaused(true);
-                      setActiveHeroIndex((prev) => (prev - 1 + heroStories.length) % heroStories.length);
-                    }}
-                    aria-label="上一則頭條"
-                    className="w-8 h-8 rounded-full bg-white/10 text-white/80 hover:bg-brand-red hover:text-white flex items-center justify-center transition-colors cursor-pointer"
-                  >
-                    <i className="fas fa-chevron-left text-[10px]" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsHeroPaused(true);
-                      setActiveHeroIndex((prev) => (prev + 1) % heroStories.length);
-                    }}
-                    aria-label="下一則頭條"
-                    className="w-8 h-8 rounded-full bg-white/10 text-white/80 hover:bg-brand-red hover:text-white flex items-center justify-center transition-colors cursor-pointer"
-                  >
-                    <i className="fas fa-chevron-right text-[10px]" />
-                  </button>
-                </div>
+                        />
+                      </div>
+                      <span
+                        className={`hidden sm:block text-xs font-medium truncate transition-colors ${
+                          isCurrent ? 'text-white' : 'text-white/45 group-hover/seg:text-white/80'
+                        }`}
+                      >
+                        {story.title}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
-            )}
-          </div>
-
-          {/* Right 4 Cols: 2 Stacked Visual Sub-Lead Cards (832x470 ratio) */}
-          <div className="lg:col-span-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-5">
-            {sideFeatureStories.map((news) => (
-              <button
-                key={news.id}
-                type="button"
-                onClick={() => openArticle(news.id)}
-                className="group relative w-full aspect-[832/470] text-left rounded-3xl overflow-hidden bg-black flex flex-col justify-between p-5 sm:p-6 cursor-pointer"
-              >
-                <img
-                  src={news.imageUrl}
-                  alt={news.title}
-                  loading="eager"
-                  decoding="async"
-                  className="absolute inset-0 w-full h-full object-cover opacity-95 group-hover:opacity-100 transition-opacity duration-500"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/88 via-black/35 to-black/10 pointer-events-none" />
-
-                <div className="relative z-10">
-                  <span className="inline-block rounded-full bg-white/20 text-white text-[10px] font-bold tracking-wider px-3 py-1">
-                    {news.subCategory || news.category}
-                  </span>
-                </div>
-
-                <div className="relative z-10 pt-10">
-                  <h3 className="font-serif text-lg sm:text-xl font-black text-white group-hover:text-brand-gold transition-colors leading-snug line-clamp-2 mb-2.5">
-                    {news.title}
-                  </h3>
-                  <div className="flex items-center justify-between text-xs text-white/70">
-                    <span className="truncate">{news.author}</span>
-                    <span className="w-7 h-7 rounded-full bg-white/15 group-hover:bg-brand-red text-white flex items-center justify-center transition-colors shrink-0">
-                      <i className="fas fa-arrow-right text-[10px]" />
-                    </span>
-                  </div>
-                </div>
-              </button>
-            ))}
-          </div>
+              <div className="shrink-0 flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsHeroPaused(true);
+                    setActiveHeroIndex((prev) => (prev - 1 + heroStories.length) % heroStories.length);
+                  }}
+                  aria-label="上一則頭條"
+                  className="w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-white/10 text-white/80 hover:bg-brand-red hover:text-white flex items-center justify-center transition-colors cursor-pointer active:scale-95"
+                >
+                  <i className="fas fa-chevron-left text-[10px]" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsHeroPaused(true);
+                    setActiveHeroIndex((prev) => (prev + 1) % heroStories.length);
+                  }}
+                  aria-label="下一則頭條"
+                  className="w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-white/10 text-white/80 hover:bg-brand-red hover:text-white flex items-center justify-center transition-colors cursor-pointer active:scale-95"
+                >
+                  <i className="fas fa-chevron-right text-[10px]" />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
+      </section>
+
+      {/* ── 2. Daily Greeting & Grace Card Strip (Placed Below Hero Carousel) ── */}
+      <section className="max-w-[90rem] mx-auto px-4 sm:px-6 md:px-12 lg:px-20 mb-12 md:mb-16">
+        <DailyGreetingBar />
       </section>
 
       {/* ── Membership Recruitment Promo Banner ── */}

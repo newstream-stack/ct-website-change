@@ -57,8 +57,8 @@ export default function Header({
 
   return (
     <header className="fixed top-0 left-0 w-full z-40 flex flex-col pointer-events-auto bg-theme-bg/90 backdrop-blur-xl border-b border-theme-text/[0.07]">
-      {/* Main Navigation Row */}
-      <div className="px-4 py-3.5 md:px-8 md:py-4 flex justify-between items-center gap-3 text-theme-text w-full">
+      {/* Main Navigation Row (Brand Red + White Logo) */}
+      <div className="px-4 py-3.5 md:px-8 md:py-4 flex justify-between items-center gap-3 bg-brand-red text-white w-full">
         <button
           type="button"
           aria-label="回到首頁"
@@ -70,38 +70,38 @@ export default function Header({
             alt="IMPACT 論壇報"
             decoding="async"
             fetchPriority="high"
-            className="pointer-events-none md:hidden h-full w-full object-contain object-left"
+            className="pointer-events-none md:hidden h-full w-full object-contain object-left brightness-0 invert"
           />
           <img
             src="/S__86589483-original.png"
             alt="IMPACT 論壇報"
             decoding="async"
             fetchPriority="high"
-            className="pointer-events-none hidden md:block h-10 w-auto object-contain origin-left scale-[3.8] lg:scale-[4.2] translate-y-2"
+            className="pointer-events-none hidden md:block h-10 w-auto object-contain origin-left scale-[3.8] lg:scale-[4.2] translate-y-2 brightness-0 invert"
           />
         </button>
 
         <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3 pointer-events-auto whitespace-nowrap">
           {/* Desktop Primary Links & Donate Pill */}
-          <div className="hidden md:flex items-center gap-1 lg:gap-2 font-sans font-bold text-xs lg:text-sm tracking-wide text-theme-text/80">
+          <div className="hidden md:flex items-center gap-1 lg:gap-2 font-sans font-bold text-xs lg:text-sm tracking-wide text-white/90">
             <button
               type="button"
               onClick={() => goToCategory('信仰好物')}
-              className="rounded-full px-3.5 py-1.5 hover:bg-[#F4F0EA] hover:text-brand-red transition-colors cursor-pointer"
+              className="rounded-full px-3.5 py-1.5 hover:bg-white/15 hover:text-white transition-colors cursor-pointer"
             >
               信仰好物
             </button>
             <button
               type="button"
               onClick={() => goToCategory('全版閱讀')}
-              className="rounded-full px-3.5 py-1.5 hover:bg-[#F4F0EA] hover:text-brand-red transition-colors cursor-pointer"
+              className="rounded-full px-3.5 py-1.5 hover:bg-white/15 hover:text-white transition-colors cursor-pointer"
             >
               全版閱讀
             </button>
             <button
               type="button"
               onClick={() => goToCategory('奉獻')}
-              className="ml-1 inline-flex items-center gap-2 rounded-full bg-brand-red hover:bg-[#181715] text-white px-4 py-1.5 text-xs font-bold tracking-wider transition-colors cursor-pointer"
+              className="ml-1 inline-flex items-center gap-2 rounded-full bg-white hover:bg-[#181715] text-brand-red hover:text-white px-4 py-1.5 text-xs font-bold tracking-wider transition-colors cursor-pointer"
             >
               支持奉獻 <i className="fas fa-arrow-right text-[10px]" />
             </button>
@@ -113,7 +113,7 @@ export default function Header({
             onClick={() => goToCategory('奉獻')}
             title="奉獻"
             aria-label="奉獻"
-            className="md:hidden text-brand-red hover:bg-brand-red/10 rounded-full transition-colors flex items-center justify-center w-9 h-9 cursor-pointer"
+            className="md:hidden text-white hover:bg-white/15 rounded-full transition-colors flex items-center justify-center w-9 h-9 cursor-pointer"
           >
             <i className="fas fa-hand-holding-heart text-base" />
           </button>
@@ -122,19 +122,19 @@ export default function Header({
           {user ? (
             <button
               type="button"
-              className="rounded-full md:bg-[#F4F0EA] hover:bg-theme-text hover:text-theme-bg md:px-3.5 md:py-1.5 font-sans font-bold text-xs tracking-wide transition-colors flex items-center justify-center w-9 h-9 md:w-auto md:h-auto gap-2 cursor-pointer"
+              className="rounded-full md:bg-white/15 hover:bg-white text-white hover:text-brand-red md:px-3.5 md:py-1.5 font-sans font-bold text-xs tracking-wide transition-colors flex items-center justify-center w-9 h-9 md:w-auto md:h-auto gap-2 cursor-pointer"
               onClick={() => goToCategory('會員專區')}
               title="會員專區"
               aria-label="會員專區"
             >
-              <i className="far fa-user text-brand-red" />
+              <i className="far fa-user" />
               <span className="hidden md:block truncate max-w-[84px]">{user.name || 'Member'}</span>
             </button>
           ) : (
             <div className="flex items-center gap-1">
               <button
                 type="button"
-                className="rounded-full hover:bg-[#F4F0EA] md:px-3.5 md:py-1.5 font-sans font-bold text-xs tracking-wide text-theme-text/80 hover:text-brand-red transition-colors flex items-center justify-center w-9 h-9 md:w-auto md:h-auto cursor-pointer"
+                className="rounded-full hover:bg-white/15 md:px-3.5 md:py-1.5 font-sans font-bold text-xs tracking-wide text-white/90 hover:text-white transition-colors flex items-center justify-center w-9 h-9 md:w-auto md:h-auto cursor-pointer"
                 onClick={() => goToCategory('會員中心')}
                 title="登入"
                 aria-label="登入"
@@ -144,7 +144,7 @@ export default function Header({
               </button>
               <button
                 type="button"
-                className="hidden md:block rounded-full bg-[#F4F0EA] hover:bg-theme-text hover:text-theme-bg px-3.5 py-1.5 font-sans font-bold text-xs tracking-wide text-theme-text transition-colors cursor-pointer"
+                className="hidden md:block rounded-full bg-white/15 hover:bg-white text-white hover:text-brand-red px-3.5 py-1.5 font-sans font-bold text-xs tracking-wide transition-colors cursor-pointer"
                 onClick={() => goToCategory('會員中心', { register: true })}
               >
                 註冊
@@ -155,14 +155,14 @@ export default function Header({
           {/* Cart Button */}
           <button
             type="button"
-            className="rounded-full hover:bg-[#F4F0EA] text-theme-text/80 hover:text-brand-red transition-colors flex items-center justify-center w-10 h-10 md:w-9 md:h-9 relative cursor-pointer active:scale-95"
+            className="rounded-full hover:bg-white/15 text-white/90 hover:text-white transition-colors flex items-center justify-center w-10 h-10 md:w-9 md:h-9 relative cursor-pointer active:scale-95"
             onClick={onOpenCart}
             title="購物車"
             aria-label="購物車"
           >
             <i className="fas fa-shopping-bag text-base md:text-sm" />
             {cartCount > 0 && (
-              <span className="absolute top-0.5 right-0.5 bg-brand-red text-white text-[9px] font-sans font-black min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center border border-theme-bg">
+              <span className="absolute top-0.5 right-0.5 bg-white text-brand-red text-[9px] font-sans font-black min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center border border-brand-red">
                 {cartCount}
               </span>
             )}
@@ -171,7 +171,7 @@ export default function Header({
           {/* Search Button */}
           <button
             type="button"
-            className="rounded-full hover:bg-[#F4F0EA] text-theme-text/80 hover:text-brand-red transition-colors flex items-center justify-center w-10 h-10 md:w-9 md:h-9 cursor-pointer active:scale-95"
+            className="rounded-full hover:bg-white/15 text-white/90 hover:text-white transition-colors flex items-center justify-center w-10 h-10 md:w-9 md:h-9 cursor-pointer active:scale-95"
             onClick={onOpenSearch}
             title="全站搜尋"
             aria-label="全站搜尋"
@@ -190,13 +190,13 @@ export default function Header({
               title="更多選單"
               aria-label="開啟更多選單"
               aria-expanded={mobileMenuOpen}
-              className="rounded-full bg-[#F4F0EA] hover:bg-theme-text hover:text-theme-bg transition-colors flex items-center justify-center w-10 h-10 cursor-pointer active:scale-95"
+              className="rounded-full bg-white/15 hover:bg-white text-white hover:text-brand-red transition-colors flex items-center justify-center w-10 h-10 cursor-pointer active:scale-95"
             >
               <i className={`fas ${mobileMenuOpen ? 'fa-xmark' : 'fa-bars'} text-sm`} />
             </button>
 
             {mobileMenuOpen && (
-              <div className="absolute top-full right-0 mt-2.5 w-60 max-h-[70dvh] overflow-y-auto overscroll-contain bg-theme-bg border border-theme-text/10 shadow-[0_20px_50px_rgba(0,0,0,0.16)] rounded-2xl p-2 z-50">
+              <div className="absolute top-full right-0 mt-2.5 w-60 max-h-[70dvh] overflow-y-auto overscroll-contain bg-theme-bg text-theme-text border border-theme-text/10 shadow-[0_20px_50px_rgba(0,0,0,0.16)] rounded-2xl p-2 z-50">
                 <button
                   type="button"
                   onClick={() => { goToCategory('首頁2'); setMobileMenuOpen(false); }}
