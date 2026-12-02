@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getAd } from '../api/ads';
 import { useAsyncData } from '../hooks/useAsyncData';
-import { useMediaQuery } from '../hooks/useMediaQuery';
 import { AdItem } from '../types';
 import { getSafeExternalUrl } from '../utils/navigation';
 
@@ -21,14 +20,12 @@ export default function FloatingImageAd() {
     [],
   );
 
-  // 手機預設收合成貼底條，保留閱讀空間並避開奉獻鈕；桌機預設展開 485×242（970×485 Retina 2x）
-  const isMobile = useMediaQuery('(max-width: 767px)');
-  const [userCollapsed, setUserCollapsed] = useState<boolean | null>(null);
+  // 手機與桌機皆預設展開 2:1（桌機 485×242，對應 970×485 Retina 2x），點擊可收合
+  const [isCollapsed, setIsCollapsed] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const asideRef = useRef<HTMLElement>(null);
 
-  const isCollapsed = userCollapsed ?? isMobile;
   const adCount = ads.length;
 
   // 即時將底部廣告實際高度同步到 CSS 變數，供手機版 FloatingDonateButton 動態避讓
@@ -77,7 +74,7 @@ export default function FloatingImageAd() {
         <div className="flex items-center justify-between gap-2 px-3.5 h-10 bg-[#181715]">
           <button
             type="button"
-            onClick={() => setUserCollapsed(!isCollapsed)}
+            onClick={() => setIsCollapsed((prev) => !prev)}
             aria-expanded={!isCollapsed}
             className="flex-1 min-w-0 flex items-center gap-2 text-left cursor-pointer group py-1"
           >
@@ -109,7 +106,7 @@ export default function FloatingImageAd() {
 
             <button
               type="button"
-              onClick={() => setUserCollapsed(!isCollapsed)}
+              onClick={() => setIsCollapsed((prev) => !prev)}
               aria-label={isCollapsed ? '展開底部廣告' : '收合底部廣告'}
               aria-expanded={!isCollapsed}
               className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 hover:bg-brand-red text-white text-[10px] font-sans font-bold tracking-wider transition-colors cursor-pointer"

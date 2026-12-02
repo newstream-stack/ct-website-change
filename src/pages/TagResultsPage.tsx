@@ -46,7 +46,7 @@ export default function TagResultsPage({ tag, openArticle }: TagResultsPageProps
               onClick={() => openArticle(article.id)}
               className="group flex flex-col text-left cursor-pointer"
             >
-              <div className="relative aspect-[832/470] overflow-hidden rounded-2xl bg-theme-text/5 mb-4">
+              <div className="aspect-[832/470] overflow-hidden rounded-2xl bg-theme-text/5 mb-3">
                 <img
                   src={article.imageUrl}
                   alt={article.title}
@@ -54,10 +54,10 @@ export default function TagResultsPage({ tag, openArticle }: TagResultsPageProps
                   decoding="async"
                   className="w-full h-full object-cover transition-opacity duration-500 group-hover:opacity-90"
                 />
-                <span className="absolute top-3 left-3 rounded-full bg-theme-bg/95 text-brand-red text-[10px] font-bold px-3 py-1">
-                  {article.category}
-                </span>
               </div>
+              <span className="text-[11px] font-bold tracking-wider text-brand-red mb-1.5">
+                {article.category}
+              </span>
               <h2 className="font-serif text-xl md:text-2xl font-black tracking-tight leading-snug group-hover:text-brand-red transition-colors">
                 {article.title}
               </h2>

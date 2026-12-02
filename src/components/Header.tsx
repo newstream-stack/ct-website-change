@@ -58,12 +58,12 @@ export default function Header({
   return (
     <header className="fixed top-0 left-0 w-full z-40 flex flex-col pointer-events-auto bg-theme-bg/90 backdrop-blur-xl border-b border-theme-text/[0.07]">
       {/* Main Navigation Row (Brand Red + White Logo) */}
-      <div className="px-4 py-3.5 md:px-8 md:py-4 flex justify-between items-center gap-3 bg-brand-red text-white w-full">
+      <div className="px-3.5 py-2 md:px-8 md:py-4 flex justify-between items-center gap-2 md:gap-3 bg-brand-red text-white w-full">
         <button
           type="button"
           aria-label="回到首頁"
           onClick={() => goToCategory('首頁')}
-          className="relative isolate flex h-10 w-[132px] sm:w-[148px] shrink-0 cursor-pointer items-center border-0 bg-transparent p-0 text-left md:h-11 md:w-44"
+          className="relative isolate flex h-[54px] w-[144px] sm:w-[168px] shrink-0 cursor-pointer items-center border-0 bg-transparent p-0 text-left md:h-11 md:w-44"
         >
           <img
             src="/S__86589483.png"
@@ -81,7 +81,7 @@ export default function Header({
           />
         </button>
 
-        <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3 pointer-events-auto whitespace-nowrap">
+        <div className="flex items-center gap-0.5 sm:gap-1.5 md:gap-3 pointer-events-auto whitespace-nowrap">
           {/* Desktop Primary Links & Donate Pill */}
           <div className="hidden md:flex items-center gap-1 lg:gap-2 font-sans font-bold text-xs lg:text-sm tracking-wide text-white/90">
             <button

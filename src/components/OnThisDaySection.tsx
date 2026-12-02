@@ -77,7 +77,7 @@ export default function OnThisDaySection({ goToCategory }: OnThisDaySectionProps
             onClick={() => openArchiveArticle(lead)}
             className="lg:col-span-7 text-left group rounded-2xl bg-theme-bg overflow-hidden flex flex-col cursor-pointer transition-colors hover:bg-white"
           >
-            <div className="relative aspect-[16/9] w-full overflow-hidden bg-theme-text/5">
+            <div className="aspect-[16/9] w-full overflow-hidden bg-theme-text/5">
               <img
                 src={lead.image}
                 alt={lead.title}
@@ -85,24 +85,25 @@ export default function OnThisDaySection({ goToCategory }: OnThisDaySectionProps
                 decoding="async"
                 className="w-full h-full object-cover transition-opacity duration-500 group-hover:opacity-90"
               />
-              <div className="absolute top-3.5 left-3.5 flex items-center gap-2">
-                <span className="rounded-full bg-[#181715] text-white text-[11px] font-bold px-3 py-1">
-                  {yearsAgo} 年前的見證 · {lead.year}
-                </span>
-                {!isSubscribed && (
-                  <span className="rounded-full bg-brand-red text-white text-[11px] font-bold px-3 py-1 inline-flex items-center gap-1">
-                    <i className="fas fa-lock text-[9px]" />
-                    會員專享
-                  </span>
-                )}
-              </div>
             </div>
 
             <div className="p-5 sm:p-7 flex-1 flex flex-col justify-between gap-4">
               <div>
-                <p className="text-xs font-bold text-brand-gold mb-2">
-                  {lead.date} · {lead.source}
-                </p>
+                <div className="flex flex-wrap items-center gap-2 mb-2.5 text-[11px] font-bold">
+                  <span className="text-brand-gold tracking-wider">
+                    {yearsAgo} 年前的見證 · {lead.year}
+                  </span>
+                  <span className="text-theme-text/25">/</span>
+                  <span className="text-theme-text/55">
+                    {lead.date} · {lead.source}
+                  </span>
+                  {!isSubscribed && (
+                    <span className="rounded-full bg-brand-red/10 text-brand-red px-2.5 py-0.5 inline-flex items-center gap-1">
+                      <i className="fas fa-lock text-[9px]" />
+                      會員專享
+                    </span>
+                  )}
+                </div>
                 <h3 className="font-serif text-xl sm:text-2xl font-black text-theme-text group-hover:text-brand-red transition-colors leading-snug">
                   {lead.title}
                 </h3>

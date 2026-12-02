@@ -442,12 +442,12 @@ export default function ArticleDetail({ articleId, openArticle, goToCategory, go
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-7">
                         {recommendedNews.map(n => (
                             <button type="button" key={n.id} className="group cursor-pointer flex flex-col h-full text-left" onClick={() => openArticle(n.id)}>
-                                <div className="relative w-full aspect-[832/470] bg-theme-text/5 overflow-hidden rounded-2xl mb-4">
+                                <div className="w-full aspect-[832/470] bg-theme-text/5 overflow-hidden rounded-2xl mb-3">
                                     <img src={n.imageUrl} loading="lazy" decoding="async" className="w-full h-full object-cover transition-opacity duration-500 group-hover:opacity-90" alt={n.title} />
-                                    <span className="absolute top-2.5 left-2.5 rounded-full bg-theme-bg/95 text-brand-red text-[10px] font-bold px-2.5 py-0.5">
-                                        {n.category}
-                                    </span>
                                 </div>
+                                <span className="text-[11px] font-bold tracking-wider text-brand-red mb-1">
+                                    {n.category}
+                                </span>
                                 <h3 className="text-base md:text-lg font-serif font-bold text-theme-text leading-snug group-hover:text-brand-red transition-colors line-clamp-2 mb-2.5">{n.title}</h3>
                                 <div className="mt-auto text-xs text-theme-text/50 flex items-center gap-2">
                                     <span className="truncate">{n.author}</span>

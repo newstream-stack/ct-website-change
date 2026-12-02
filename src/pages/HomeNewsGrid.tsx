@@ -469,7 +469,7 @@ export default function HomeNewsGrid({ openArticle, goToCategory }: HomeNewsGrid
               openArticle(spotlightStory.id);
             }}
             aria-label={`閱讀頭條：${spotlightStory.title}`}
-            className="group relative w-full aspect-[832/470] lg:max-h-[560px] text-left flex flex-col justify-between p-4 sm:p-7 md:p-10 lg:p-12 cursor-pointer"
+            className="group relative w-full aspect-[832/470] lg:max-h-[560px] text-left flex flex-col justify-end p-4 sm:p-7 md:p-10 lg:p-12 cursor-pointer"
           >
             <img
               key={spotlightStory.id}
@@ -479,24 +479,9 @@ export default function HomeNewsGrid({ openArticle, goToCategory }: HomeNewsGrid
               decoding="async"
               className="absolute inset-0 w-full h-full object-cover opacity-95 group-hover:opacity-100 transition-opacity duration-500"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/15 pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent pointer-events-none" />
 
-            {/* Top Pill Badges */}
-            <div className="relative z-10 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 sm:gap-2">
-                <span className="rounded-full bg-brand-red text-white text-[10px] sm:text-xs font-bold tracking-wider px-2.5 sm:px-3.5 py-1">
-                  焦點封面
-                </span>
-                <span className="rounded-full bg-black/50 text-white/95 text-[10px] sm:text-xs font-medium tracking-wider px-2.5 sm:px-3.5 py-1">
-                  {spotlightStory.subCategory || spotlightStory.category}
-                </span>
-              </div>
-              <span className="rounded-full bg-black/45 text-white/85 font-display text-[10px] sm:text-xs font-bold tracking-[0.2em] px-2.5 sm:px-3 py-1">
-                0{safeHeroIndex + 1} / 0{heroStories.length}
-              </span>
-            </div>
-
-            {/* Bottom Headline & Meta (no "閱讀全文" button) */}
+            {/* Bottom Headline & Meta */}
             <div className="relative z-10 max-w-3xl">
               <h2 className="text-lg sm:text-3xl md:text-4xl lg:text-5xl font-serif font-black text-white leading-tight tracking-tight mb-1.5 sm:mb-3 line-clamp-2">
                 {spotlightStory.title}
@@ -605,7 +590,7 @@ export default function HomeNewsGrid({ openArticle, goToCategory }: HomeNewsGrid
               onClick={() => openArticle(editorPickLead.id)}
               className="lg:col-span-6 text-left group cursor-pointer flex flex-col"
             >
-              <div className="relative aspect-[832/470] w-full overflow-hidden rounded-2xl bg-theme-text/5 mb-5">
+              <div className="aspect-[832/470] w-full overflow-hidden rounded-2xl bg-theme-text/5 mb-4">
                 <img
                   src={editorPickLead.imageUrl}
                   alt={editorPickLead.title}
@@ -613,14 +598,16 @@ export default function HomeNewsGrid({ openArticle, goToCategory }: HomeNewsGrid
                   decoding="async"
                   className="w-full h-full object-cover transition-opacity duration-500 group-hover:opacity-90"
                 />
-                <div className="absolute top-3.5 left-3.5 flex items-center gap-2">
-                  <span className="rounded-full bg-brand-red text-white text-[11px] font-bold px-3 py-1">
-                    編輯精選
-                  </span>
-                  <span className="rounded-full bg-theme-bg/95 text-theme-text text-[11px] font-bold px-3 py-1">
-                    {editorPickLead.subCategory || editorPickLead.category}
-                  </span>
-                </div>
+              </div>
+              <div className="flex items-center gap-2 mb-2 text-xs font-bold tracking-wider">
+                <span className="inline-flex items-center gap-1.5 text-brand-red">
+                  <span className="w-1.5 h-1.5 rounded-full bg-brand-red" />
+                  編輯精選
+                </span>
+                <span className="text-theme-text/25">/</span>
+                <span className="text-theme-text/60">
+                  {editorPickLead.subCategory || editorPickLead.category}
+                </span>
               </div>
               <h3 className="font-serif text-2xl sm:text-3xl font-black text-theme-text group-hover:text-brand-red transition-colors leading-snug mb-3">
                 {editorPickLead.title}
@@ -645,7 +632,7 @@ export default function HomeNewsGrid({ openArticle, goToCategory }: HomeNewsGrid
                   onClick={() => openArticle(news.id)}
                   className="text-left group cursor-pointer flex flex-col"
                 >
-                  <div className="relative aspect-[832/470] overflow-hidden rounded-2xl bg-theme-text/5 mb-3.5">
+                  <div className="aspect-[832/470] overflow-hidden rounded-2xl bg-theme-text/5 mb-3">
                     <img
                       src={news.imageUrl}
                       alt={news.title}
@@ -653,10 +640,10 @@ export default function HomeNewsGrid({ openArticle, goToCategory }: HomeNewsGrid
                       decoding="async"
                       className="w-full h-full object-cover transition-opacity duration-500 group-hover:opacity-90"
                     />
-                    <span className="absolute top-2.5 left-2.5 rounded-full bg-theme-bg/95 text-theme-text text-[10px] font-bold px-2.5 py-0.5">
-                      {news.subCategory || news.category}
-                    </span>
                   </div>
+                  <span className="text-[11px] font-bold tracking-wider text-brand-red mb-1">
+                    {news.subCategory || news.category}
+                  </span>
                   <h4 className="font-serif font-bold text-base text-theme-text group-hover:text-brand-red transition-colors leading-snug line-clamp-2 mb-2">
                     {news.title}
                   </h4>
@@ -693,7 +680,7 @@ export default function HomeNewsGrid({ openArticle, goToCategory }: HomeNewsGrid
               onClick={() => openArticle(testimonyLead.id)}
               className="w-full text-left group cursor-pointer grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-center pb-10 mb-10 border-b border-white/10"
             >
-              <div className="lg:col-span-6 relative aspect-[832/470] overflow-hidden rounded-2xl bg-white/5">
+              <div className="lg:col-span-6 aspect-[832/470] overflow-hidden rounded-2xl bg-white/5">
                 <img
                   src={testimonyLead.imageUrl}
                   alt={testimonyLead.title}
@@ -701,12 +688,14 @@ export default function HomeNewsGrid({ openArticle, goToCategory }: HomeNewsGrid
                   decoding="async"
                   className="w-full h-full object-cover transition-opacity duration-500 group-hover:opacity-90"
                 />
-                <span className="absolute top-3.5 left-3.5 rounded-full bg-brand-gold text-theme-text text-[11px] font-bold px-3 py-1">
-                  封面人物
-                </span>
               </div>
               <div className="lg:col-span-6 flex flex-col justify-between">
-                <span className="font-serif text-5xl font-black text-brand-gold leading-none mb-2">“</span>
+                <div className="flex items-center gap-2.5 mb-2">
+                  <span className="font-serif text-4xl font-black text-brand-gold leading-none">“</span>
+                  <span className="text-[11px] font-bold tracking-[0.18em] text-brand-gold">
+                    封面人物
+                  </span>
+                </div>
                 <h3 className="font-serif text-2xl sm:text-3xl md:text-4xl font-black text-white group-hover:text-brand-gold transition-colors leading-snug mb-4">
                   {testimonyLead.title}
                 </h3>
@@ -872,7 +861,7 @@ export default function HomeNewsGrid({ openArticle, goToCategory }: HomeNewsGrid
                 onClick={() => openArticle(lifeLead.id)}
                 className="lg:col-span-5 text-left group cursor-pointer flex flex-col rounded-3xl overflow-hidden bg-[#F4F0EA] hover:bg-[#ECE6DC] transition-colors"
               >
-                <div className="relative aspect-[832/470] overflow-hidden bg-theme-text/5">
+                <div className="aspect-[832/470] overflow-hidden bg-theme-text/5">
                   <img
                     src={lifeLead.imageUrl}
                     alt={lifeLead.title}
@@ -880,12 +869,12 @@ export default function HomeNewsGrid({ openArticle, goToCategory }: HomeNewsGrid
                     decoding="async"
                     className="w-full h-full object-cover"
                   />
-                  <span className="absolute top-3.5 left-3.5 rounded-full bg-brand-teal text-white text-[10px] font-bold px-3 py-1">
-                    {lifeLead.subCategory || lifeLead.category}
-                  </span>
                 </div>
                 <div className="p-6 flex-1 flex flex-col justify-between">
                   <div>
+                    <span className="inline-block text-[11px] font-bold tracking-wider text-brand-teal mb-1.5">
+                      {lifeLead.subCategory || lifeLead.category}
+                    </span>
                     <h3 className="font-serif text-xl font-black text-theme-text group-hover:text-brand-teal transition-colors leading-snug mb-2">
                       {lifeLead.title}
                     </h3>

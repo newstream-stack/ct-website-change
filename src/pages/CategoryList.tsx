@@ -118,7 +118,7 @@ interface ArticleProps {
 function MagazineCard({ news, openArticle }: ArticleProps) {
   return (
     <button type="button" className="group flex flex-col text-left cursor-pointer" onClick={() => openArticle(news.id)}>
-      <div className="relative aspect-[832/470] overflow-hidden rounded-2xl mb-4 bg-theme-text/5">
+      <div className="aspect-[832/470] overflow-hidden rounded-2xl mb-3 bg-theme-text/5">
         <img
           src={news.imageUrl}
           loading="lazy"
@@ -126,10 +126,10 @@ function MagazineCard({ news, openArticle }: ArticleProps) {
           className="w-full h-full object-cover transition-opacity duration-500 group-hover:opacity-90"
           alt={news.title}
         />
-        <span className="absolute top-3 left-3 rounded-full bg-theme-bg/95 text-brand-teal text-[10px] font-bold tracking-wider px-3 py-1">
-          {news.subCategory || news.category}
-        </span>
       </div>
+      <span className="text-[11px] font-bold tracking-wider text-brand-teal mb-1.5">
+        {news.subCategory || news.category}
+      </span>
       <h3 className="font-serif text-lg md:text-xl font-black tracking-tight text-theme-text mb-2.5 group-hover:text-brand-teal transition-colors leading-snug line-clamp-2">
         {news.title}
       </h3>
@@ -152,7 +152,7 @@ function ArticleRow({ news, openArticle }: ArticleProps) {
       className="w-full text-left flex flex-col md:flex-row md:items-center gap-5 md:gap-8 p-4 sm:p-5 -mx-4 sm:-mx-5 rounded-3xl hover:bg-[#F4F0EA] transition-colors group cursor-pointer"
       onClick={() => openArticle(news.id)}
     >
-      <div className="w-full md:w-[45%] lg:w-[46%] aspect-[832/470] bg-theme-text/5 overflow-hidden rounded-2xl relative shrink-0">
+      <div className="w-full md:w-[45%] lg:w-[46%] aspect-[832/470] bg-theme-text/5 overflow-hidden rounded-2xl shrink-0">
         <img
           src={news.imageUrl}
           loading="lazy"
@@ -160,11 +160,11 @@ function ArticleRow({ news, openArticle }: ArticleProps) {
           className="w-full h-full object-cover transition-opacity duration-500 group-hover:opacity-90"
           alt={news.title}
         />
-        <span className="absolute top-3 left-3 rounded-full bg-theme-bg/95 text-brand-red text-[10px] font-bold tracking-wider px-3 py-1">
-          {news.subCategory || news.category}
-        </span>
       </div>
       <div className="w-full md:w-[55%] lg:w-[54%] flex flex-col justify-center">
+        <span className="text-[11px] font-bold tracking-wider text-brand-red mb-1.5">
+          {news.subCategory || news.category}
+        </span>
         <h2 className="text-lg sm:text-xl md:text-2xl font-serif font-black tracking-tight mb-2.5 text-theme-text group-hover:text-brand-red transition-colors leading-snug">
           {news.title}
         </h2>
