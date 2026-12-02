@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   formatCardDate,
   getDailyOccasion,
@@ -67,11 +68,16 @@ export default function DailyGreetingBar({ variant = 'bar', topOffset = 0 }: Dai
 
   useEffect(() => {
     if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setIsOpen(false);
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [isOpen]);
 
   useEffect(() => {
@@ -173,126 +179,133 @@ export default function DailyGreetingBar({ variant = 'bar', topOffset = 0 }: Dai
         </div>
       )}
 
-      {/* Daily Card Preview & Share Modal (Mobile Bottom Sheet / Desktop Centered) */}
-      {isOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="今日晨光圖文卡"
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-sm p-0 sm:p-6"
-          onClick={() => setIsOpen(false)}
-        >
+      {/* Daily Card Preview & Share Modal (Portal above fixed Header / Floating Ad) */}
+      {isOpen &&
+        createPortal(
           <div
-            className="relative w-full sm:max-w-[420px] max-h-[92dvh] overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl bg-theme-bg p-4 sm:p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label="今日晨光圖文卡"
+            className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-0 sm:p-6"
+            onClick={() => setIsOpen(false)}
           >
-            {/* Mobile Sheet Handle */}
-            <div className="sm:hidden w-10 h-1 rounded-full bg-theme-text/15 mx-auto mb-3" />
-            {/* Modal Top Bar */}
-            <div className="flex items-center justify-between gap-3 mb-3.5 px-1">
-              <span className="font-display text-[11px] font-bold uppercase tracking-[0.24em] text-theme-text/55">
-                Daily Grace Card
-              </span>
-              <button
-                type="button"
-                onClick={() => setIsOpen(false)}
-                aria-label="關閉今日圖卡"
-                className="w-8 h-8 rounded-full bg-theme-text/[0.06] hover:bg-theme-text hover:text-theme-bg text-theme-text/70 flex items-center justify-center transition-colors cursor-pointer"
-              >
-                <i className="fas fa-times text-xs" />
-              </button>
-            </div>
-
-            {/* 4:5 Card Visual */}
-            <div className={`rounded-2xl p-3.5 sm:p-4 ${cardStyle.wrapper}`}>
-              <div
-                className={`border ${cardStyle.border} rounded-xl p-5 sm:p-6 flex flex-col justify-between min-h-[430px] sm:min-h-[460px]`}
-              >
-                {/* Header */}
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-6">
-                    <span className={`text-[11px] font-medium tracking-wide ${cardStyle.muted}`}>
-                      {dateInfo.full}
-                    </span>
-                    <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wider ${cardStyle.badge}`}>
-                      {occasion.label}
-                    </span>
-                  </div>
-
-                  <p className="font-serif text-2xl sm:text-3xl font-black tracking-tight mb-1.5">
-                    {greeting.salutation}。
-                  </p>
-                  <p className={`text-xs sm:text-sm ${cardStyle.muted}`}>
-                    {occasion.isHoliday ? occasion.detail : greeting.subtitle}
-                  </p>
-                </div>
-
-                {/* Verse Body */}
-                <div className={`my-6 py-5 border-y ${cardStyle.divider}`}>
-                  <span className={`block text-[11px] font-bold tracking-wider mb-3 ${cardStyle.muted}`}>
-                    今日領受 · {content.themeLabel}
+            <div
+              className="relative w-full sm:max-w-[420px] max-h-[88dvh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-theme-bg shadow-2xl overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Pinned Top Bar (Always visible, never covered by Header) */}
+              <div className="shrink-0 px-4 sm:px-5 pt-3 pb-2.5 border-b border-theme-text/[0.06] bg-theme-bg">
+                <div className="sm:hidden w-10 h-1 rounded-full bg-theme-text/15 mx-auto mb-2.5" />
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-display text-[11px] font-bold uppercase tracking-[0.24em] text-theme-text/55">
+                    Daily Grace Card
                   </span>
-                  <blockquote className="font-serif text-lg sm:text-xl font-bold leading-relaxed mb-3">
-                    「{content.verse}」
-                  </blockquote>
-                  <p className={`text-xs font-semibold ${cardStyle.muted}`}>— {content.reference}</p>
+                  <button
+                    type="button"
+                    onClick={() => setIsOpen(false)}
+                    aria-label="關閉今日圖卡"
+                    className="w-9 h-9 rounded-full bg-theme-text/[0.08] hover:bg-theme-text hover:text-theme-bg text-theme-text/80 flex items-center justify-center transition-colors cursor-pointer active:scale-95"
+                  >
+                    <i className="fas fa-times text-sm" />
+                  </button>
                 </div>
+              </div>
 
-                {/* Prayer & Signature */}
-                <div>
-                  <p className={`text-xs sm:text-sm leading-relaxed mb-5 ${cardStyle.muted}`}>
-                    {content.prayer}
-                  </p>
-                  <div className={`pt-3.5 border-t ${cardStyle.divider} flex items-center justify-between text-[11px]`}>
-                    <span className="font-serif font-black tracking-wide">IMPACT 基督教論壇報</span>
-                    <span className={`font-display uppercase tracking-[0.2em] text-[10px] ${cardStyle.muted}`}>
-                      Daily Grace
-                    </span>
+              {/* Scrollable Card Body */}
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-5 py-3.5 sm:py-4">
+                <div className={`rounded-2xl p-3 sm:p-4 ${cardStyle.wrapper}`}>
+                  <div
+                    className={`border ${cardStyle.border} rounded-xl p-4 sm:p-6 flex flex-col justify-between min-h-[320px] sm:min-h-[440px]`}
+                  >
+                    {/* Header */}
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-4 sm:mb-6">
+                        <span className={`text-[11px] font-medium tracking-wide ${cardStyle.muted}`}>
+                          {dateInfo.full}
+                        </span>
+                        <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wider ${cardStyle.badge}`}>
+                          {occasion.label}
+                        </span>
+                      </div>
+
+                      <p className="font-serif text-2xl sm:text-3xl font-black tracking-tight mb-1">
+                        {greeting.salutation}。
+                      </p>
+                      <p className={`text-xs sm:text-sm ${cardStyle.muted}`}>
+                        {occasion.isHoliday ? occasion.detail : greeting.subtitle}
+                      </p>
+                    </div>
+
+                    {/* Verse Body */}
+                    <div className={`my-4 sm:my-6 py-4 sm:py-5 border-y ${cardStyle.divider}`}>
+                      <span className={`block text-[11px] font-bold tracking-wider mb-2.5 ${cardStyle.muted}`}>
+                        今日領受 · {content.themeLabel}
+                      </span>
+                      <blockquote className="font-serif text-base sm:text-xl font-bold leading-relaxed mb-2.5">
+                        「{content.verse}」
+                      </blockquote>
+                      <p className={`text-xs font-semibold ${cardStyle.muted}`}>— {content.reference}</p>
+                    </div>
+
+                    {/* Prayer & Signature */}
+                    <div>
+                      <p className={`text-xs sm:text-sm leading-relaxed mb-4 sm:mb-5 ${cardStyle.muted}`}>
+                        {content.prayer}
+                      </p>
+                      <div className={`pt-3 border-t ${cardStyle.divider} flex items-center justify-between text-[11px]`}>
+                        <span className="font-serif font-black tracking-wide">IMPACT 基督教論壇報</span>
+                        <span className={`font-display uppercase tracking-[0.2em] text-[10px] ${cardStyle.muted}`}>
+                          Daily Grace
+                        </span>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
 
-            {/* Action Buttons */}
-            <div className="mt-4 grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={handleDownload}
-                className="rounded-full bg-brand-red hover:bg-[#82151C] text-white py-2.5 px-3 text-xs font-bold tracking-wider transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5"
-              >
-                <i className="fas fa-download text-[10px]" />
-                下載圖卡
-              </button>
-              <button
-                type="button"
-                onClick={handleCopyText}
-                className="rounded-full bg-theme-text hover:bg-theme-text/85 text-theme-bg py-2.5 px-3 text-xs font-bold tracking-wider transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5"
-              >
-                <i className="far fa-copy text-[10px]" />
-                複製金句
-              </button>
-              <button
-                type="button"
-                onClick={() => setVerseOffset((prev) => prev + 1)}
-                className="rounded-full bg-[#F4F0EA] hover:bg-[#E7E0D6] text-theme-text py-2.5 px-3 text-xs font-bold tracking-wider transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5"
-              >
-                <i className="fas fa-sync-alt text-[10px]" />
-                換一則
-              </button>
-            </div>
+              {/* Pinned Bottom Action Bar */}
+              <div className="shrink-0 px-4 sm:px-5 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-theme-text/[0.06] bg-theme-bg">
+                <div className="grid grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    onClick={handleDownload}
+                    className="rounded-full bg-brand-red hover:bg-[#82151C] text-white py-2.5 px-3 text-xs font-bold tracking-wider transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5 active:scale-95"
+                  >
+                    <i className="fas fa-download text-[10px]" />
+                    下載圖卡
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCopyText}
+                    className="rounded-full bg-theme-text hover:bg-theme-text/85 text-theme-bg py-2.5 px-3 text-xs font-bold tracking-wider transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5 active:scale-95"
+                  >
+                    <i className="far fa-copy text-[10px]" />
+                    複製金句
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setVerseOffset((prev) => prev + 1)}
+                    className="rounded-full bg-[#F4F0EA] hover:bg-[#E7E0D6] text-theme-text py-2.5 px-3 text-xs font-bold tracking-wider transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5 active:scale-95"
+                  >
+                    <i className="fas fa-sync-alt text-[10px]" />
+                    換一則
+                  </button>
+                </div>
 
-            {feedback && (
-              <p
-                role="status"
-                aria-live="polite"
-                className="mt-2.5 text-center text-xs font-bold text-brand-red"
-              >
-                {feedback}
-              </p>
-            )}
-          </div>
-        </div>
-      )}
+                {feedback && (
+                  <p
+                    role="status"
+                    aria-live="polite"
+                    className="mt-2 text-center text-xs font-bold text-brand-red"
+                  >
+                    {feedback}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
     </>
   );
 }
