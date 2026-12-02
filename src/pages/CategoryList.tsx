@@ -41,15 +41,25 @@ const CATEGORY_ENGLISH_LABELS: Record<string, string> = {
 // ─── Shared pieces ───────────────────────────────────────────────────────────
 
 function CategoryHeading({ category }: { category: string }) {
+  const isLife = category === MAGAZINE_CATEGORY;
+  const isTestimony = category === '人物見證';
+  const dotColor = isLife ? 'bg-brand-teal' : isTestimony ? 'bg-brand-gold' : 'bg-brand-red';
+  const eyebrowColor = isLife ? 'text-brand-teal' : isTestimony ? 'text-brand-gold' : 'text-brand-red';
+
   return (
-    <h1 className="text-4xl md:text-6xl font-serif font-black tracking-tight text-theme-text border-b border-theme-text/15 pb-5 md:pb-6 flex flex-col md:flex-row md:items-baseline">
-      {category}
+    <div>
       {CATEGORY_ENGLISH_LABELS[category] && (
-        <span className="text-sm md:text-base font-display font-light text-theme-text/40 md:ml-4 tracking-[0.25em] uppercase mt-2 md:mt-0">
-          {CATEGORY_ENGLISH_LABELS[category]}
-        </span>
+        <div className="flex items-center gap-2 mb-2.5">
+          <span className={`w-2 h-2 rounded-full ${dotColor}`} />
+          <span className={`font-display text-[11px] font-bold uppercase tracking-[0.26em] ${eyebrowColor}`}>
+            {CATEGORY_ENGLISH_LABELS[category]}
+          </span>
+        </div>
       )}
-    </h1>
+      <h1 className="text-4xl md:text-6xl font-serif font-black tracking-tight text-theme-text leading-none">
+        {category}
+      </h1>
+    </div>
   );
 }
 
@@ -57,33 +67,44 @@ interface SubCategoryTabsProps {
   tabs: string[];
   selected: string;
   onSelect: (tab: string) => void;
+  accent?: 'red' | 'teal';
 }
 
-function SubCategoryTabs({ tabs, selected, onSelect }: SubCategoryTabsProps) {
+function SubCategoryTabs({ tabs, selected, onSelect, accent = 'red' }: SubCategoryTabsProps) {
   return (
-    <div className="overflow-x-auto flex flex-nowrap gap-4 md:gap-8 border-b border-theme-text/10 pb-6 hide-scrollbar px-5 md:px-0 snap-x">
-      {tabs.map((tab) => (
-        <button
-          key={tab}
-          type="button"
-          onClick={() => onSelect(tab)}
-          className={`shrink-0 -mb-6 border-b-2 py-3 px-1 text-sm md:text-base font-bold tracking-wide transition-colors whitespace-nowrap snap-center cursor-pointer ${
-            selected === tab
-              ? 'border-brand-red text-theme-text'
-              : 'border-transparent text-theme-text/40 hover:text-theme-text'
-          }`}
-        >
-          {tab}
-        </button>
-      ))}
+    <div className="overflow-x-auto flex flex-nowrap items-center gap-2 pb-2 hide-scrollbar px-5 md:px-0 snap-x">
+      {tabs.map((tab) => {
+        const isSelected = selected === tab;
+        const activeClass =
+          accent === 'teal'
+            ? 'bg-brand-teal text-white'
+            : 'bg-theme-text text-theme-bg';
+        const idleClass =
+          accent === 'teal'
+            ? 'bg-[#F4F0EA] text-theme-text/75 hover:bg-brand-teal/15 hover:text-brand-teal'
+            : 'bg-[#F4F0EA] text-theme-text/75 hover:bg-[#ECE6DC] hover:text-theme-text';
+
+        return (
+          <button
+            key={tab}
+            type="button"
+            onClick={() => onSelect(tab)}
+            className={`shrink-0 rounded-full py-2 px-4 sm:px-5 text-xs sm:text-sm font-bold tracking-wide transition-colors whitespace-nowrap snap-center cursor-pointer ${
+              isSelected ? activeClass : idleClass
+            }`}
+          >
+            {tab}
+          </button>
+        );
+      })}
     </div>
   );
 }
 
 function EmptyNotice() {
   return (
-    <div className="py-20 text-center">
-      <p className="text-theme-text/40 font-display uppercase tracking-widest">此分類目前沒有文章。</p>
+    <div className="rounded-3xl bg-[#F4F0EA] py-20 px-6 text-center">
+      <p className="text-theme-text/55 font-sans text-sm font-medium">此分類目前沒有文章。</p>
     </div>
   );
 }
@@ -97,19 +118,25 @@ interface ArticleProps {
 function MagazineCard({ news, openArticle }: ArticleProps) {
   return (
     <button type="button" className="group flex flex-col text-left cursor-pointer" onClick={() => openArticle(news.id)}>
-      <div className="relative aspect-[832/470] overflow-hidden mb-5 bg-theme-text/5">
-        <img src={news.imageUrl} loading="lazy" decoding="async" className="w-full h-full object-cover" alt={news.title} />
-        <div className="absolute top-0 left-0 bg-brand-red text-white text-[9px] font-bold tracking-widest uppercase px-2 py-1">
+      <div className="relative aspect-[832/470] overflow-hidden rounded-2xl mb-4 bg-theme-text/5">
+        <img
+          src={news.imageUrl}
+          loading="lazy"
+          decoding="async"
+          className="w-full h-full object-cover transition-opacity duration-500 group-hover:opacity-90"
+          alt={news.title}
+        />
+        <span className="absolute top-3 left-3 rounded-full bg-theme-bg/95 text-brand-teal text-[10px] font-bold tracking-wider px-3 py-1">
           {news.subCategory || news.category}
-        </div>
+        </span>
       </div>
-      <h3 className="font-serif text-lg md:text-xl font-bold text-theme-text mb-3 group-hover:text-brand-red transition-colors leading-snug">
+      <h3 className="font-serif text-lg md:text-xl font-black tracking-tight text-theme-text mb-2.5 group-hover:text-brand-teal transition-colors leading-snug line-clamp-2">
         {news.title}
       </h3>
-      <p className="text-theme-text/60 text-sm font-light leading-relaxed line-clamp-3 mb-5">{news.excerpt}</p>
-      <div className="mt-auto pt-3 border-t border-theme-text/10 flex items-center justify-between gap-3">
-        <span className="font-display text-[10px] font-bold text-theme-text/40 tracking-widest uppercase truncate">{news.author}</span>
-        <span className="font-display text-[10px] font-bold text-theme-text/40 tracking-widest uppercase shrink-0">
+      <p className="text-theme-text/65 text-sm leading-relaxed line-clamp-3 mb-4">{news.excerpt}</p>
+      <div className="mt-auto flex items-center justify-between gap-3 text-xs text-theme-text/45">
+        <span className="font-medium truncate">{news.author}</span>
+        <span className="font-display text-[11px] tracking-wider uppercase shrink-0">
           {formatArticleDate(news.date, { withYear: true })}
         </span>
       </div>
@@ -122,26 +149,34 @@ function ArticleRow({ news, openArticle }: ArticleProps) {
   return (
     <button
       type="button"
-      className="w-full text-left flex flex-col md:flex-row md:items-start gap-4 md:gap-10 py-6 md:py-7 border-b border-theme-text/10 group cursor-pointer md:px-6 md:-mx-6"
+      className="w-full text-left flex flex-col md:flex-row md:items-center gap-5 md:gap-8 p-4 sm:p-5 -mx-4 sm:-mx-5 rounded-3xl hover:bg-[#F4F0EA] transition-colors group cursor-pointer"
       onClick={() => openArticle(news.id)}
     >
-      <div className="w-full md:w-[45%] lg:w-1/2 aspect-[832/470] bg-theme-text/10 overflow-hidden relative shrink-0">
-        <img src={news.imageUrl} loading="lazy" decoding="async" className="w-full h-full object-cover" alt={news.title} />
-        <div className="absolute top-0 left-0 bg-brand-red text-white text-[10px] font-display uppercase tracking-widest px-2 py-1">
+      <div className="w-full md:w-[45%] lg:w-[46%] aspect-[832/470] bg-theme-text/5 overflow-hidden rounded-2xl relative shrink-0">
+        <img
+          src={news.imageUrl}
+          loading="lazy"
+          decoding="async"
+          className="w-full h-full object-cover transition-opacity duration-500 group-hover:opacity-90"
+          alt={news.title}
+        />
+        <span className="absolute top-3 left-3 rounded-full bg-theme-bg/95 text-brand-red text-[10px] font-bold tracking-wider px-3 py-1">
           {news.subCategory || news.category}
-        </div>
+        </span>
       </div>
-      <div className="w-full md:w-[55%] lg:w-1/2 flex flex-col justify-center mt-2 md:mt-0">
-        <h2 className="text-lg sm:text-xl md:text-2xl font-serif font-bold mb-3 text-theme-text group-hover:text-brand-red transition-colors leading-[1.4] md:leading-snug tracking-normal">
+      <div className="w-full md:w-[55%] lg:w-[54%] flex flex-col justify-center">
+        <h2 className="text-lg sm:text-xl md:text-2xl font-serif font-black tracking-tight mb-2.5 text-theme-text group-hover:text-brand-red transition-colors leading-snug">
           {news.title}
         </h2>
-        <p className="text-sm md:text-base font-light text-theme-text/70 mb-4 line-clamp-2 md:line-clamp-3 leading-relaxed">
+        <p className="text-sm md:text-base text-theme-text/65 mb-4 line-clamp-2 md:line-clamp-3 leading-relaxed">
           {news.excerpt}
         </p>
-        <div className="font-display text-[10px] md:text-xs font-bold uppercase tracking-widest text-theme-text/50 mt-auto flex items-center gap-3">
-          <span className="text-theme-text/80">{news.author}</span>
-          <span className="w-1 h-1 bg-theme-text/20 rounded-full" />
-          <span>{formatArticleDate(news.date, { withYear: true })}</span>
+        <div className="text-xs text-theme-text/50 mt-auto flex items-center gap-2.5">
+          <span className="font-bold text-theme-text/75">{news.author}</span>
+          <span className="w-1 h-1 bg-theme-text/25 rounded-full" />
+          <span className="font-display text-[11px] tracking-wider uppercase">
+            {formatArticleDate(news.date, { withYear: true })}
+          </span>
         </div>
       </div>
     </button>
@@ -198,23 +233,30 @@ export default function CategoryList({ category, openArticle, initialSubCategory
   // ── 雜誌式格狀版面（生活情報）────────────────────────────────────────────
   if (isMagazineLayout) {
     return (
-      <div className="pt-[190px] pb-40 px-5 md:px-12 lg:px-20 bg-theme-bg text-theme-text min-h-screen">
+      <div className="pt-[136px] md:pt-40 pb-40 px-5 md:px-12 lg:px-20 bg-theme-bg text-theme-text min-h-screen">
         <div className="max-w-[1400px] mx-auto">
-          <div className="mb-8 md:mb-12">
+          <div className="mb-8 md:mb-10">
             <CategoryHeading category={category} />
           </div>
 
-          <SummitBanner className="mb-12 md:mb-20" />
+          <div className="rounded-3xl overflow-hidden mb-10 md:mb-16">
+            <SummitBanner className="border-0 rounded-none" />
+          </div>
 
           {heroArticles.length > 0 && (
-            <div className="mb-12 md:mb-20">
+            <div className="mb-10 md:mb-16">
               <FeaturedCarousel articles={heroArticles} openArticle={openArticle} categoryLabel={category} />
             </div>
           )}
 
           {subCategoryTabs && (
-            <div className="-mx-5 md:mx-0 mb-8 md:mb-12">
-              <SubCategoryTabs tabs={subCategoryTabs} selected={selectedSubCategory} onSelect={setSelectedSubCategory} />
+            <div className="-mx-5 md:mx-0 mb-8 md:mb-10">
+              <SubCategoryTabs
+                tabs={subCategoryTabs}
+                selected={selectedSubCategory}
+                onSelect={setSelectedSubCategory}
+                accent="teal"
+              />
             </div>
           )}
 
@@ -227,18 +269,15 @@ export default function CategoryList({ category, openArticle, initialSubCategory
             ))}
           </div>
 
-          {filteredNews.length === 0 && (
-            <div className="border-t border-theme-text/10">
-              <EmptyNotice />
-            </div>
-          )}
+          {filteredNews.length === 0 && <EmptyNotice />}
 
-          <div className="mt-20 md:mt-24 border-t border-theme-text/10 pt-16 md:pt-20">
+          <div className="mt-20 md:mt-24 rounded-3xl bg-[#181715] text-white px-6 py-14 md:px-14 md:py-20">
             <div className="max-w-3xl mx-auto text-center">
-              <h2 className="text-xl md:text-3xl font-serif font-bold text-theme-text leading-relaxed">
-                「生活即是事奉，美學即是禮拜。在日常的瑣碎中，尋見上帝隱藏的溫暖與真理。」
+              <span className="font-serif text-4xl font-black text-brand-teal leading-none block mb-3">“</span>
+              <h2 className="text-xl md:text-3xl font-serif font-black text-white leading-relaxed">
+                生活即是事奉，美學即是禮拜。在日常的瑣碎中，尋見上帝隱藏的溫暖與真理。
               </h2>
-              <div className="w-12 h-px bg-brand-red mx-auto mt-8" />
+              <div className="w-12 h-1 rounded-full bg-brand-teal mx-auto mt-8" />
             </div>
           </div>
         </div>
@@ -248,35 +287,37 @@ export default function CategoryList({ category, openArticle, initialSubCategory
 
   // ── 列表 + 側欄版面（其餘分類）──────────────────────────────────────────
   return (
-    <div className="pt-[190px] md:pt-48 pb-24 px-5 md:px-12 lg:px-20 min-h-screen bg-theme-bg text-theme-text">
+    <div className="pt-[136px] md:pt-40 pb-36 md:pb-24 px-5 md:px-12 lg:px-20 min-h-screen bg-theme-bg text-theme-text">
       <div className="max-w-[1400px] mx-auto">
-        <div className="mb-8 md:mb-12">
+        <div className="mb-8 md:mb-10">
           <CategoryHeading category={category} />
         </div>
 
-        <SummitBanner className="mb-12 md:mb-20" />
+        <div className="rounded-3xl overflow-hidden mb-10 md:mb-16">
+          <SummitBanner className="border-0 rounded-none" />
+        </div>
 
         {heroArticles.length > 0 && (
-          <div className="mb-12 md:mb-20">
+          <div className="mb-10 md:mb-16">
             <FeaturedCarousel articles={heroArticles} openArticle={openArticle} categoryLabel={category} />
           </div>
         )}
 
         {subCategoryTabs && (
-          <div className="-mx-5 md:mx-0 mb-8 md:mb-12">
+          <div className="-mx-5 md:mx-0 mb-8 md:mb-10">
             <SubCategoryTabs tabs={subCategoryTabs} selected={selectedSubCategory} onSelect={setSelectedSubCategory} />
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-16">
-          <div className="lg:col-span-8 flex flex-col border-t border-theme-text/10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-14">
+          <div className="lg:col-span-8 flex flex-col gap-3">
             {filteredNews.length === 0 ? (
               <EmptyNotice />
             ) : (
               listArticles.map((news, index) => (
                 <Fragment key={news.id}>
                   {index === 2 && data?.infeedAd && (
-                    <div className="py-6 md:py-8 border-b border-theme-text/10">
+                    <div className="my-3">
                       <NativeAdCard ad={data.infeedAd} />
                     </div>
                   )}
@@ -286,7 +327,7 @@ export default function CategoryList({ category, openArticle, initialSubCategory
             )}
           </div>
 
-          <div className="lg:col-span-4 space-y-10 md:space-y-12">
+          <div className="lg:col-span-4 space-y-8 md:space-y-10">
             <PopularArticleList items={data?.popularNews ?? []} openArticle={openArticle} />
             {data?.sidebarAd && <StickySidebarAd ad={data.sidebarAd} />}
           </div>

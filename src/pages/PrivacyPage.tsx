@@ -76,68 +76,105 @@ const PRIVACY_PRINCIPLES = [
 
 export default function PrivacyPage() {
   return (
-    <div className="pt-[150px] md:pt-40 pb-32 bg-theme-bg text-theme-text min-h-screen">
-      <div className="max-w-4xl mx-auto px-5 md:px-10">
+    <div className="pt-[150px] md:pt-40 pb-28 md:pb-36 bg-theme-bg text-theme-text min-h-screen">
+      <div className="max-w-4xl mx-auto px-5 sm:px-6 md:px-10">
 
         {/* Hero */}
-        <div className="mb-14 md:mb-16">
+        <div className="mb-12 md:mb-16">
+          <div className="flex items-center gap-2 mb-3">
+            <span className="w-2 h-2 rounded-full bg-brand-teal" />
+            <span className="font-display text-[11px] font-bold uppercase tracking-[0.26em] text-brand-teal">
+              Legal &amp; Privacy
+            </span>
+          </div>
           <h1 className="font-serif text-4xl md:text-6xl font-black tracking-tight leading-tight mb-5">
             版權隱私權聲明
           </h1>
-          <p className="text-theme-text/55 text-sm md:text-base leading-relaxed max-w-2xl border-l-2 border-brand-red pl-5">
+          <p className="text-theme-text/65 text-base md:text-lg leading-relaxed max-w-2xl">
             本聲明適用於基督教論壇基金會官方網站，說明版權保護範圍及個人資料蒐集、使用與保護原則。
           </p>
         </div>
 
         {/* Copyright section */}
-        <div className="mb-12 md:mb-20">
-          <div className="flex items-center gap-4 mb-10">
-            <h2 className="font-serif text-2xl md:text-3xl font-bold tracking-wider">版權聲明</h2>
-            <div className="flex-1 h-px bg-theme-text/10" />
+        <section className="mb-14 md:mb-20">
+          <div className="mb-7">
+            <div className="flex items-center gap-2 mb-2">
+              <span className="w-2 h-2 rounded-full bg-brand-red" />
+              <span className="font-display text-[11px] font-bold uppercase tracking-[0.26em] text-brand-red">
+                Copyright
+              </span>
+            </div>
+            <h2 className="font-serif text-2xl md:text-3xl font-black tracking-tight">版權聲明</h2>
           </div>
-          <div className="flex flex-col gap-8">
+
+          <div className="flex flex-col gap-4">
             {COPYRIGHT_CLAUSES.map((c) => (
-              <div key={c.num} className="grid grid-cols-[40px_1fr] md:grid-cols-[56px_1fr] gap-4 md:gap-6 items-start">
-                <span className="font-display text-2xl md:text-3xl font-bold text-brand-red/20 leading-none pt-0.5 select-none">
+              <div
+                key={c.num}
+                className="rounded-2xl bg-[#F4F0EA] p-6 sm:p-7 grid grid-cols-1 sm:grid-cols-[56px_1fr] gap-3 sm:gap-5 items-start"
+              >
+                <span className="inline-flex w-fit items-center rounded-full bg-brand-red/10 text-brand-red font-display text-xs font-bold tracking-[0.18em] px-3 py-1">
                   {c.num}
                 </span>
                 <div>
-                  <h3 className="font-serif text-base md:text-lg font-bold tracking-wider mb-2">{c.title}</h3>
-                  <p className="text-theme-text/60 text-sm md:text-base leading-loose">{c.body}</p>
+                  <h3 className="font-serif text-base md:text-lg font-bold tracking-tight mb-2 text-theme-text">
+                    {c.title}
+                  </h3>
+                  <p className="text-theme-text/70 text-sm md:text-[15px] leading-loose">
+                    {c.body}
+                  </p>
                 </div>
               </div>
             ))}
           </div>
-          <div className="mt-10 p-5 border border-theme-text/10 bg-theme-text/3">
-            <p className="text-theme-text/50 text-xs leading-relaxed">
+
+          <div className="mt-6 rounded-2xl bg-[#181715] text-white px-6 py-5 sm:px-7 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p className="text-white/75 text-sm leading-relaxed">
               授權申請請來信：
-              <a href="mailto:service@ct.org.tw" className="text-brand-red hover:underline ml-1">service@ct.org.tw</a>
             </p>
+            <a
+              href="mailto:service@ct.org.tw"
+              className="inline-flex w-fit items-center gap-2 rounded-full bg-white text-theme-text hover:bg-brand-red hover:text-white px-5 py-2 text-xs font-bold tracking-wider transition-colors"
+            >
+              <i className="fas fa-envelope text-[11px]" />
+              service@ct.org.tw
+            </a>
           </div>
-        </div>
+        </section>
 
         {/* Privacy section */}
-        <div>
-          <div className="flex items-center gap-4 mb-10">
-            <h2 className="font-serif text-2xl md:text-3xl font-bold tracking-wider">隱私權保護聲明</h2>
-            <div className="flex-1 h-px bg-theme-text/10" />
+        <section>
+          <div className="mb-7">
+            <div className="flex items-center gap-2 mb-2">
+              <span className="w-2 h-2 rounded-full bg-brand-teal" />
+              <span className="font-display text-[11px] font-bold uppercase tracking-[0.26em] text-brand-teal">
+                Privacy Policy
+              </span>
+            </div>
+            <h2 className="font-serif text-2xl md:text-3xl font-black tracking-tight">隱私權保護聲明</h2>
           </div>
 
           {/* Data collection */}
-          <div className="flex flex-col gap-10 mb-12">
+          <div className="flex flex-col gap-8 mb-10">
             {PRIVACY_GROUPS.map((g) => (
               <div key={g.type}>
-                <div className="flex items-center gap-3 mb-5">
-                  <div className="w-7 h-7 rounded-full bg-brand-red/10 flex items-center justify-center shrink-0">
-                    <i className={`fas ${g.icon} text-brand-red text-xs`} />
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-8 h-8 rounded-full bg-brand-teal/15 text-brand-teal flex items-center justify-center shrink-0">
+                    <i className={`fas ${g.icon} text-xs`} />
                   </div>
-                  <p className="font-display text-xs tracking-[0.2em] text-theme-text/40 uppercase">{g.type}</p>
+                  <p className="font-display text-xs font-bold tracking-[0.2em] text-theme-text/60 uppercase">
+                    {g.type}
+                  </p>
                 </div>
-                <div className="grid md:grid-cols-2 gap-5 pl-10">
+                <div className="grid md:grid-cols-2 gap-4">
                   {g.items.map((item) => (
-                    <div key={item.title} className="p-5 border border-theme-text/10">
-                      <p className="font-serif text-sm font-bold tracking-wide mb-2">{item.title}</p>
-                      <p className="text-theme-text/55 text-sm leading-relaxed">{item.body}</p>
+                    <div key={item.title} className="rounded-2xl bg-[#F4F0EA] p-6">
+                      <p className="font-serif text-base font-bold tracking-tight mb-2 text-theme-text">
+                        {item.title}
+                      </p>
+                      <p className="text-theme-text/70 text-sm leading-relaxed">
+                        {item.body}
+                      </p>
                     </div>
                   ))}
                 </div>
@@ -146,21 +183,25 @@ export default function PrivacyPage() {
           </div>
 
           {/* Principles */}
-          <div>
-            <p className="font-display text-[10px] tracking-[0.25em] text-theme-text/35 uppercase mb-5">資料保護原則</p>
+          <div className="rounded-3xl bg-[#F4F0EA] p-7 sm:p-8 md:p-9">
+            <p className="font-display text-[11px] font-bold tracking-[0.24em] text-brand-teal uppercase mb-5">
+              資料保護原則
+            </p>
             <ul className="flex flex-col gap-4">
               {PRIVACY_PRINCIPLES.map((p, i) => (
                 <li key={i} className="flex items-start gap-4">
-                  <span className="font-display text-brand-red text-xs shrink-0 mt-0.5">{String(i + 1).padStart(2, '0')}</span>
-                  <p className="text-theme-text/60 text-sm leading-loose">{p}</p>
+                  <span className="inline-flex items-center justify-center rounded-full bg-brand-teal/15 text-brand-teal font-display text-xs font-bold px-2.5 py-0.5 shrink-0 mt-0.5">
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                  <p className="text-theme-text/75 text-sm md:text-[15px] leading-loose">{p}</p>
                 </li>
               ))}
             </ul>
           </div>
-        </div>
+        </section>
 
-        {/* Bottom */}
-        <div className="mt-20 md:mt-28 pt-8 border-t border-theme-text/10 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs text-theme-text/30">
+        {/* Bottom colophon */}
+        <div className="mt-14 md:mt-20 pt-8 border-t border-theme-text/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-theme-text/45">
           <span>財團法人基督教論壇基金會｜統一編號 00965377</span>
           <span className="font-display tracking-widest uppercase">Christian Tribune Foundation</span>
         </div>

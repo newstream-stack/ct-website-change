@@ -11,10 +11,15 @@ test.beforeEach(async ({ page }) => {
   await page.route(/^https?:\/\/(?!127\.0\.0\.1:3000)/, (route) => route.abort());
 });
 
-test('首頁可載入並顯示文章面板', async ({ page }) => {
+test('首頁可載入並顯示今日焦點與畫刊手風琴頁', async ({ page }) => {
   await page.goto('/');
   await closeSplash(page);
 
+  await expect(page.getByRole('heading', { name: '今日焦點' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '編輯精選' })).toBeVisible();
+  await expect(page.getByText('城市綠洲：教會空間改造的社區影響力').first()).toBeVisible();
+
+  await page.goto('/?category=%E9%A6%96%E9%A0%812');
   await expect(page.locator('.accordion-panel').first()).toBeVisible();
   await expect(page.getByText('城市綠洲：教會空間改造的社區影響力').first()).toBeVisible();
 });

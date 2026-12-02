@@ -35,7 +35,7 @@
 ### 路由
 
 - 專案沒有 React Router。`src/routing.ts` 負責解析及產生 query string，`src/App.tsx` 負責頁面切換與 `pushState`。
-- 支援 `category`、`article`、`tag`、`author`、`plan`、`product`、`payment`、`reference` 與瀏覽器上一頁。
+- 支援 `category`、`article`、`tag`、`author`、`plan`、`product`、`sub`、`payment`、`reference` 與瀏覽器上一頁。
 - URL 輸入必須經過 `readRoute()` 驗證，不可直接信任 query string。
 - 修改導航時，檢查 URL、React state、上一頁/下一頁及登入後返回路徑是否一致。
 - 同一元件在不同 category 間重用時，檢查篩選、分頁、輪播等 local state 是否需要重設。
@@ -68,7 +68,7 @@
 - Header 是 fixed。一般內容頁手機版需保留約 `pt-[190px]`；不要用 `pt-16`、`pt-24` 或 `pt-32` 清除完整手機 Header。
 - `HomeAccordion` 手機版 header 間距由 ResizeObserver 動態量測並以 inline `paddingTop` 套用，不應再疊加 Tailwind `pt-*`。
 - `HomeAccordion` 手機版面板垂直展開；桌面版以 CSS `flex` transition 與 hover 控制。不要加入 JS hover state 或改用 `width` transition。
-- `GlobalBottomAd` 為 fixed bottom 元件。新增或修改頁面時，確認內容 bottom padding 足夠，並檢查 `App.tsx` 的排除條件。
+- `FloatingImageAd` 與 `FloatingDonateButton` 為 fixed bottom 元件。新增或修改頁面時，確認內容 bottom padding 足夠，並檢查 `App.tsx` 的 `BOTTOM_AD_EXCLUDED_CATEGORIES` 排除條件。
 - 改動 Header、選單或分類頁時，要驗證滑鼠、觸控、click-outside、選定項目與實際路由/篩選結果一致。
 
 ### 部署不變條件

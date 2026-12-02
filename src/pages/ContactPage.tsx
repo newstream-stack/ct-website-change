@@ -45,71 +45,100 @@ const CONTACT_METHODS = [
 
 export default function ContactPage() {
   return (
-    <div className="pt-[150px] md:pt-40 pb-32 bg-theme-bg text-theme-text min-h-screen">
-      <div className="max-w-4xl mx-auto px-5 md:px-10">
+    <div className="pt-[150px] md:pt-40 pb-28 md:pb-36 bg-theme-bg text-theme-text min-h-screen">
+      <div className="max-w-4xl mx-auto px-5 sm:px-6 md:px-10">
 
         {/* Hero header */}
-        <div className="mb-12 md:mb-16">
+        <div className="mb-12 md:mb-14">
+          <div className="flex items-center gap-2 mb-3">
+            <span className="w-2 h-2 rounded-full bg-brand-red" />
+            <span className="font-display text-[11px] font-bold uppercase tracking-[0.26em] text-brand-red">
+              News Desk
+            </span>
+          </div>
           <h1 className="font-serif text-4xl md:text-6xl font-black tracking-tight leading-tight mb-5">
             新聞連絡
           </h1>
-          <p className="text-theme-text/55 text-sm md:text-base leading-relaxed max-w-2xl border-l-2 border-brand-red pl-5">
+          <p className="text-theme-text/65 text-base md:text-lg leading-relaxed max-w-2xl">
             我們歡迎教會、機構及弟兄姊妹提供新聞線索與投稿，一起用文字高舉基督、廣傳福音。
           </p>
         </div>
 
         {/* Contact methods */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-12 md:mb-16">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-10 md:mb-14">
           {CONTACT_METHODS.map((m) => (
             <a
               key={m.label}
               href={m.href}
-              className="group flex flex-col gap-3 p-5 border border-theme-text/10 hover:border-brand-red transition-colors duration-300"
+              className="group flex flex-col gap-4 p-6 rounded-2xl bg-[#F4F0EA] hover:bg-[#ECE6DC] transition-colors"
             >
-              <i className={`fas ${m.icon} text-brand-red text-lg`} />
+              <span className="w-11 h-11 rounded-full bg-brand-red/10 text-brand-red flex items-center justify-center">
+                <i className={`fas ${m.icon} text-base`} />
+              </span>
               <div>
-                <p className="font-display text-[10px] tracking-[0.2em] text-theme-text/35 uppercase mb-1">{m.label}</p>
-                <p className="text-theme-text text-sm font-medium group-hover:text-brand-red transition-colors">{m.value}</p>
+                <p className="font-display text-[11px] font-bold tracking-[0.2em] text-theme-text/45 uppercase mb-1">
+                  {m.label}
+                </p>
+                <p className="text-theme-text text-sm md:text-base font-bold group-hover:text-brand-red transition-colors break-all">
+                  {m.value}
+                </p>
               </div>
             </a>
           ))}
         </div>
 
         {/* Submission sections */}
-        <div className="flex flex-col gap-12 md:gap-14">
+        <div className="flex flex-col gap-5 md:gap-6">
           {CONTACT_SECTIONS.map((s, i) => (
-            <div key={s.title} className="grid md:grid-cols-[40px_1fr] gap-5 md:gap-8 items-start">
-              <div className="flex items-center gap-3 md:flex-col md:items-center md:gap-2 md:pt-1">
-                <div className="w-9 h-9 rounded-full bg-brand-red/10 flex items-center justify-center shrink-0">
-                  <i className={`fas ${s.icon} text-brand-red text-sm`} />
+            <section
+              key={s.title}
+              className="rounded-3xl bg-[#F4F0EA] p-6 sm:p-8 md:p-9 grid md:grid-cols-[52px_1fr] gap-5 md:gap-7 items-start"
+            >
+              <div className="flex items-center gap-3 md:flex-col md:items-center md:gap-2">
+                <div className="w-11 h-11 rounded-full bg-brand-red/10 text-brand-red flex items-center justify-center shrink-0">
+                  <i className={`fas ${s.icon} text-base`} />
                 </div>
-                <span className="font-display text-brand-red/30 text-xs tracking-widest md:hidden">0{i + 1}</span>
+                <span className="font-display text-brand-red/60 text-xs font-bold tracking-widest">
+                  0{i + 1}
+                </span>
               </div>
               <div>
-                <h2 className="font-serif text-xl md:text-2xl font-bold tracking-wider mb-3">{s.title}</h2>
-                <p className="text-theme-text/60 text-sm md:text-base leading-loose mb-4">{s.body}</p>
+                <h2 className="font-serif text-xl md:text-2xl font-bold tracking-tight mb-3 text-theme-text">
+                  {s.title}
+                </h2>
+                <p className="text-theme-text/70 text-sm md:text-base leading-loose">
+                  {s.body}
+                </p>
                 {s.list && (
-                  <div>
-                    <p className="font-display text-[10px] tracking-[0.2em] text-theme-text/30 uppercase mb-2">{s.listNote}</p>
-                    <ol className="flex flex-col gap-2">
+                  <div className="mt-5 rounded-2xl bg-theme-bg p-5">
+                    <p className="font-display text-[11px] font-bold tracking-[0.2em] text-brand-red uppercase mb-3">
+                      {s.listNote}
+                    </p>
+                    <ol className="flex flex-col gap-2.5">
                       {s.list.map((item, idx) => (
-                        <li key={item} className="flex items-start gap-3 text-sm text-theme-text/60">
-                          <span className="font-display text-brand-red shrink-0 w-4">{idx + 1}.</span>
-                          {item}
+                        <li key={item} className="flex items-center gap-3 text-sm text-theme-text/75">
+                          <span className="w-6 h-6 rounded-full bg-brand-red/10 text-brand-red font-display text-xs font-bold flex items-center justify-center shrink-0">
+                            {idx + 1}
+                          </span>
+                          <span>{item}</span>
                         </li>
                       ))}
                     </ol>
                   </div>
                 )}
               </div>
-            </div>
+            </section>
           ))}
         </div>
 
-        {/* Bottom tag */}
-        <div className="mt-20 md:mt-28 pt-8 border-t border-theme-text/10 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs text-theme-text/30">
-          <span>財團法人基督教論壇基金會｜統一編號 00965377</span>
-          <span className="font-display tracking-widest uppercase">Christian Tribune Foundation</span>
+        {/* Bottom colophon */}
+        <div className="mt-14 md:mt-20 rounded-3xl bg-[#181715] text-white px-6 py-5 sm:px-8 sm:py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <span className="text-xs sm:text-sm text-white/75">
+            財團法人基督教論壇基金會｜統一編號 00965377
+          </span>
+          <span className="font-display text-[11px] font-bold tracking-[0.2em] uppercase text-brand-gold">
+            Christian Tribune Foundation
+          </span>
         </div>
       </div>
     </div>

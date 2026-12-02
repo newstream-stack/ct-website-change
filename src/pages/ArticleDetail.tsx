@@ -5,12 +5,28 @@ import { getAd } from '../api/ads';
 import StickySidebarAd from '../components/StickySidebarAd';
 import PopularArticleList from '../components/PopularArticleList';
 import InlineArticleBanner from '../components/InlineArticleBanner';
+import ArticleReaderToolkit from '../components/ArticleReaderToolkit';
+import ArticleReadingProgress from '../components/ArticleReadingProgress';
+import DailyGreetingBar from '../components/DailyGreetingBar';
 import AsyncPageState from '../components/AsyncPageState';
 import { useAsyncData } from '../hooks/useAsyncData';
 import { getArticleSavedStatus, removeSavedArticle, saveArticle } from '../api/savedArticles';
 import { useAuth } from '../hooks/useAuth';
 import { getSafeExternalUrl } from '../utils/navigation';
 import { formatArticleDate } from '../utils/date';
+import { estimateReadingTime } from '../utils/articleQuoteCard';
+import { readJsonStorage, writeJsonStorage } from '../utils/storage';
+
+type ArticleFontSize = 'md' | 'lg' | 'xl';
+const FONT_SIZE_KEY = 'impact_article_font_size';
+const isArticleFontSize = (value: unknown): value is ArticleFontSize =>
+    value === 'md' || value === 'lg' || value === 'xl';
+
+const FONT_SIZE_OPTIONS: Array<{ key: ArticleFontSize; label: string; aria: string }> = [
+    { key: 'md', label: 'A', aria: '標準字級' },
+    { key: 'lg', label: 'A+', aria: '較大字級' },
+    { key: 'xl', label: 'A++', aria: '特大字級' },
+];
 
 /**
  * 把文章 HTML 從中間的 <h2> 切成兩半，供內文中段插播廣告使用。
@@ -41,6 +57,16 @@ export default function ArticleDetail({ articleId, openArticle, goToCategory, go
     // 使用者在這次載入結果上按過收藏才有值；重新載入（例如登入狀態改變）後回到伺服器給的狀態
     const [savedToggle, setSavedToggle] = useState<{ source: unknown; saved: boolean } | null>(null);
     const [isSaving, setIsSaving] = useState(false);
+    const [fontSize, setFontSize] = useState<ArticleFontSize>(() => {
+        if (typeof window === 'undefined') return 'md';
+        try {
+            return readJsonStorage(window.localStorage, FONT_SIZE_KEY, 'md', isArticleFontSize);
+        } catch {
+            return 'md';
+        }
+    });
+    const [readProgress, setReadProgress] = useState(0);
+    const articleBodyRef = useRef<HTMLDivElement>(null);
     const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const { isLoggedIn } = useAuth();
     const { data, error, isLoading, reload } = useAsyncData(
@@ -80,12 +106,55 @@ export default function ArticleDetail({ articleId, openArticle, goToCategory, go
         if (toastTimer.current) clearTimeout(toastTimer.current);
     }, []);
 
+    const hasData = Boolean(data);
+    useEffect(() => {
+        if (!hasData) return;
+        let rafId = 0;
+        const updateProgress = () => {
+            rafId = 0;
+            const bodyEl = articleBodyRef.current;
+            if (!bodyEl) {
+                setReadProgress(0);
+                return;
+            }
+            const rect = bodyEl.getBoundingClientRect();
+            const startOffset = window.innerHeight * 0.45;
+            const endOffset = window.innerHeight * 0.78;
+            const totalDistance = Math.max(1, bodyEl.offsetHeight - (endOffset - startOffset));
+            const passed = startOffset - rect.top;
+            setReadProgress(Math.min(1, Math.max(0, passed / totalDistance)));
+        };
+        const onScroll = () => {
+            if (!rafId) rafId = window.requestAnimationFrame(updateProgress);
+        };
+        updateProgress();
+        window.addEventListener('scroll', onScroll, { passive: true });
+        window.addEventListener('resize', onScroll, { passive: true });
+        return () => {
+            if (rafId) window.cancelAnimationFrame(rafId);
+            window.removeEventListener('scroll', onScroll);
+            window.removeEventListener('resize', onScroll);
+        };
+    }, [articleId, hasData]);
+
+    const handleChangeFontSize = (next: ArticleFontSize) => {
+        setFontSize(next);
+        try {
+            writeJsonStorage(window.localStorage, FONT_SIZE_KEY, next);
+        } catch {
+            // Storage may be unavailable in private browsing.
+        }
+    };
+
     if (error) return <AsyncPageState error={error} onRetry={reload} />;
     if (isLoading || !data) return <AsyncPageState />;
 
     const { article, recommendedNews, popularNews, bodyBefore, bodyAfter, placeholderTail, topAd, inlineAd, sidebarAd } = data;
     const articleTags = getArticleTags(article);
     const isSaved = savedToggle?.source === data ? savedToggle.saved : data.saved;
+    const fullBodyHtml = `${bodyBefore}${bodyAfter}${placeholderTail ?? ''}`;
+    const readingStats = estimateReadingTime(article, fullBodyHtml);
+    const fontSizeClass = fontSize === 'lg' ? 'article-font-lg' : fontSize === 'xl' ? 'article-font-xl' : '';
 
     const handleShare = async (type: 'fb' | 'ig' | 'lin') => {
         const url = encodeURIComponent(window.location.href);
@@ -125,177 +194,265 @@ export default function ArticleDetail({ articleId, openArticle, goToCategory, go
 
     return (
         <>
+            {/* Sticky Reading Progress Bar below Header */}
+            <ArticleReadingProgress
+                title={article.title}
+                progress={readProgress}
+                totalMinutes={readingStats.minutes}
+            />
+
             {toastMessage && (
-                <div className="fixed top-24 left-1/2 -translate-x-1/2 z-50 bg-theme-text text-theme-bg text-xs font-bold tracking-widest px-5 py-3 rounded-full shadow-lg pointer-events-none">
+                <div className="fixed top-24 left-1/2 -translate-x-1/2 z-50 max-w-[90vw] text-center bg-theme-text text-theme-bg text-xs font-bold tracking-widest px-5 py-3 rounded-full shadow-lg pointer-events-none">
                     {toastMessage}
                 </div>
             )}
 
-            <div className="pt-[190px] md:pt-52 px-5 sm:px-6 md:px-12 lg:px-20 bg-theme-bg">
+            <div className="pt-[136px] md:pt-44 px-5 sm:px-6 md:px-12 lg:px-20 bg-theme-bg">
                 <div className="max-w-[90rem] mx-auto w-full">
-                    <div className="w-full aspect-[832/470] bg-theme-text/5 overflow-hidden border border-theme-text/10 rounded-sm mb-8 md:mb-10">
+                    <div className="w-full aspect-[832/470] bg-theme-text/5 overflow-hidden rounded-2xl sm:rounded-3xl mb-6 md:mb-10">
                         <img src={article.imageUrl} decoding="async" fetchPriority="high" className="w-full h-full object-cover" alt={article.title} />
                     </div>
 
-                    <button onClick={() => goToCategory(article.category)} className="inline-flex items-center gap-2 bg-brand-red text-white font-display font-bold text-[10px] md:text-sm tracking-[0.16em] uppercase mb-4 px-2 md:px-4 py-1 md:py-1.5 rounded-sm hover:bg-brand-red/85 transition-colors">
+                    <button
+                        type="button"
+                        onClick={() => goToCategory(article.category)}
+                        className="inline-flex items-center gap-2 rounded-full bg-brand-red text-white text-xs md:text-sm font-bold tracking-wider mb-4 px-4 py-1.5 hover:bg-theme-text transition-colors cursor-pointer"
+                    >
                         {article.category}
-                        {article.subCategory && <><span className="h-3 w-px bg-white/50" />{article.subCategory}</>}
+                        {article.subCategory && <><span className="w-1 h-1 rounded-full bg-white/60" />{article.subCategory}</>}
                     </button>
-                    <h1 className="text-2xl sm:text-4xl md:text-6xl lg:text-7xl font-serif font-black text-theme-text leading-[1.28] md:leading-[1.16] tracking-wide md:tracking-tight mb-4 md:mb-6 max-w-6xl">
+                    <h1 className="text-2xl sm:text-4xl md:text-6xl lg:text-7xl font-serif font-black text-theme-text leading-[1.28] md:leading-[1.16] tracking-tight mb-5 md:mb-7 max-w-6xl">
                         {article.title}
                     </h1>
-                    <div className="flex flex-wrap items-center gap-2 md:gap-4 text-theme-text/80 tracking-widest text-[10px] md:text-sm font-bold bg-theme-text/5 px-3 md:px-4 py-1.5 md:py-2 w-fit border border-theme-text/10 rounded-sm">
-                        <button onClick={() => goToAuthor(article.author)} className="text-brand-red hover:underline underline-offset-2">{article.author}</button>
-                        <span className="text-theme-text/30">|</span>
+                    <div className="inline-flex flex-wrap items-center gap-2.5 md:gap-3 text-theme-text/75 text-xs md:text-sm font-medium bg-[#F4F0EA] px-4 py-2 rounded-full">
+                        <button type="button" onClick={() => goToAuthor(article.author)} className="font-bold text-brand-red hover:underline underline-offset-2 cursor-pointer">{article.author}</button>
+                        <span className="w-1 h-1 rounded-full bg-theme-text/25" />
                         <span>{formatArticleDate(article.date, { withYear: true })}</span>
+                        <span className="w-1 h-1 rounded-full bg-theme-text/25" />
+                        <span className="inline-flex items-center gap-1.5 text-theme-text/65">
+                            <i className="far fa-clock text-[11px]" aria-hidden="true" />
+                            約 {readingStats.minutes} 分鐘閱讀
+                        </span>
                     </div>
                 </div>
             </div>
 
-            <div className="bg-theme-bg py-8 md:py-20 pb-20 md:pb-24 text-theme-text">
-                <div className="max-w-[90rem] mx-auto px-4 sm:px-6 md:px-12 lg:px-20 grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-12 relative">
+            <div className="bg-theme-bg py-6 md:py-16 pb-32 md:pb-24 text-theme-text">
+                <div className="max-w-[90rem] mx-auto px-5 sm:px-6 md:px-12 lg:px-20 grid grid-cols-1 lg:grid-cols-12 gap-10 md:gap-12 relative">
 
-                    <div className="lg:col-span-8 article-content">
-                        <div className="flex items-center gap-4 mb-8 pb-6 border-b border-theme-text/10">
-                            {/* 1. 分享文字 */}
-                            <span className="text-[11px] tracking-widest text-theme-text/60">
-                                分享
-                            </span>
+                    <div className={`lg:col-span-8 article-content ${fontSizeClass}`}>
+                        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 mb-7 pb-5 border-b border-theme-text/10">
+                            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+                                {/* 1. 分享文字 */}
+                                <span className="text-xs font-bold tracking-wider text-theme-text/55">
+                                    分享
+                                </span>
 
-                            {/* 2. 圖示容器：刪除了多餘的層級與 mt-6 */}
-                            <div className="flex gap-3">
-                                {/* Facebook */}
+                                {/* 2. 圖示容器 */}
+                                <div className="flex gap-2">
+                                    {/* Facebook */}
+                                    <button
+                                        type="button"
+                                        onClick={() => handleShare('fb')}
+                                        aria-label="分享到 Facebook"
+                                        className="w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-[#F4F0EA] flex items-center justify-center hover:bg-[#1877F2] hover:text-white transition-colors cursor-pointer text-theme-text/80 active:scale-95"
+                                    >
+                                        <i className="fab fa-facebook-f text-xs" aria-hidden="true"></i>
+                                    </button>
+
+                                    {/* Instagram */}
+                                    <button
+                                        type="button"
+                                        onClick={() => handleShare('ig')}
+                                        aria-label="分享到 Instagram"
+                                        className="w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-[#F4F0EA] flex items-center justify-center hover:bg-[#E4405F] hover:text-white transition-colors cursor-pointer text-theme-text/80 active:scale-95"
+                                    >
+                                        <i className="fab fa-instagram text-xs" aria-hidden="true"></i>
+                                    </button>
+
+                                    {/* Line */}
+                                    <button
+                                        type="button"
+                                        onClick={() => handleShare('lin')}
+                                        aria-label="分享到 LINE"
+                                        className="w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-[#F4F0EA] flex items-center justify-center hover:bg-[#06C755] hover:text-white transition-colors cursor-pointer text-theme-text/80 active:scale-95"
+                                    >
+                                        <i className="fab fa-line text-xs" aria-hidden="true"></i>
+                                    </button>
+                                </div>
+
+                                {/* 3. 收藏 */}
+                                <div className="w-px h-5 bg-theme-text/10 mx-0.5 sm:mx-1"></div>
                                 <button
                                     type="button"
-                                    onClick={() => handleShare('fb')}
-                                    aria-label="分享到 Facebook"
-                                    className="w-8 h-8 rounded-full border border-theme-text/20 flex items-center justify-center hover:bg-[#1877F2] hover:text-white hover:border-[#1877F2] transition bg-theme-text/5 cursor-pointer text-theme-text/80"
+                                    onClick={handleToggleSave}
+                                    disabled={isSaving}
+                                    className={`inline-flex items-center gap-2 px-4 h-10 sm:h-9 rounded-full transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-wait text-xs font-bold tracking-wider active:scale-95 ${isSaved
+                                        ? 'bg-brand-red text-white'
+                                        : 'bg-[#F4F0EA] text-theme-text/80 hover:bg-brand-red hover:text-white'
+                                        }`}
                                 >
-                                    <i className="fab fa-facebook-f text-xs" aria-hidden="true"></i>
-                                </button>
-
-                                {/* Instagram */}
-                                <button
-                                    type="button"
-                                    onClick={() => handleShare('ig')}
-                                    aria-label="分享到 Instagram"
-                                    className="w-8 h-8 rounded-full border border-theme-text/20 flex items-center justify-center hover:bg-[#E4405F] hover:text-white hover:border-[#E4405F] transition bg-theme-text/5 cursor-pointer text-theme-text/80"
-                                >
-                                    <i className="fab fa-instagram text-xs" aria-hidden="true"></i>
-                                </button>
-
-                                {/* Line */}
-                                <button
-                                    type="button"
-                                    onClick={() => handleShare('lin')}
-                                    aria-label="分享到 LINE"
-                                    className="w-8 h-8 rounded-full border border-theme-text/20 flex items-center justify-center hover:bg-[#06C755] hover:text-white hover:border-[#06C755] transition bg-theme-text/5 cursor-pointer text-theme-text/80"
-                                >
-                                    <i className="fab fa-line text-xs" aria-hidden="true"></i>
+                                    <i className={`${isSaved ? 'fas' : 'far'} fa-bookmark text-xs`}></i>
+                                    {isSaved ? '已收藏' : '收藏'}
                                 </button>
                             </div>
 
-                            {/* 3. 收藏 */}
-                            <div className="w-px h-5 bg-theme-text/10 mx-1"></div>
-                            <button
-                                type="button"
-                                onClick={handleToggleSave}
-                                disabled={isSaving}
-                                className={`flex items-center gap-2 px-3 h-8 rounded-full border transition cursor-pointer disabled:opacity-50 disabled:cursor-wait text-[11px] font-bold tracking-widest ${isSaved
-                                    ? 'bg-brand-red border-brand-red text-white'
-                                    : 'border-theme-text/20 bg-theme-text/5 text-theme-text/80 hover:bg-brand-red hover:text-white hover:border-brand-red'
-                                    }`}
+                            {/* 4. 字級切換 */}
+                            <div
+                                role="group"
+                                aria-label="調整文章字級"
+                                className="self-start sm:self-auto inline-flex items-center gap-1 rounded-full bg-[#F4F0EA] p-1"
                             >
-                                <i className={`${isSaved ? 'fas' : 'far'} fa-bookmark text-xs`}></i>
-                                {isSaved ? '已收藏' : '收藏'}
-                            </button>
+                                <span className="pl-2.5 pr-1 text-[11px] font-bold text-theme-text/50">字級</span>
+                                {FONT_SIZE_OPTIONS.map((opt) => (
+                                    <button
+                                        key={opt.key}
+                                        type="button"
+                                        onClick={() => handleChangeFontSize(opt.key)}
+                                        aria-label={opt.aria}
+                                        aria-pressed={fontSize === opt.key}
+                                        className={`rounded-full px-3 py-1.5 sm:px-2.5 sm:py-1 text-xs font-bold transition-colors cursor-pointer ${fontSize === opt.key
+                                            ? 'bg-theme-text text-theme-bg'
+                                            : 'text-theme-text/65 hover:text-theme-text'
+                                            }`}
+                                    >
+                                        {opt.label}
+                                    </button>
+                                ))}
+                            </div>
                         </div>
+
+                        <ArticleReaderToolkit article={article} rawHtml={fullBodyHtml} />
 
                         {topAd && (
                             <div className="mb-10 md:mb-14">
-                                <div className="mb-2 flex items-center gap-2 font-display text-[9px] font-bold uppercase tracking-[0.2em] text-theme-text/45 md:text-[10px]">
-                                    <span className="h-px w-6 bg-brand-red" />
-                                    <span>廣告</span>
-                                </div>
                                 <a
                                     href={getSafeExternalUrl(topAd.link)}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="group relative mx-auto flex h-[112px] w-full max-w-[320px] items-end overflow-hidden rounded-sm border border-theme-text/10 bg-black px-4 py-4 text-white md:h-[144px] md:max-w-[720px] md:px-6 md:py-5"
+                                    className="group relative mx-auto flex h-[120px] w-full max-w-[360px] items-end overflow-hidden rounded-3xl bg-[#181715] px-5 py-4 text-white md:h-[152px] md:max-w-[720px] md:px-7 md:py-5"
                                 >
                                     <img
                                         src={topAd.imageUrl}
                                         alt={topAd.title}
                                         loading="lazy"
                                         decoding="async"
-                                        className="absolute inset-0 h-full w-full object-cover"
+                                        className="absolute inset-0 h-full w-full object-cover transition-opacity duration-500 group-hover:opacity-90"
                                     />
-                                    <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/55 to-black/5" />
-                                    <div className="relative min-w-0 max-w-[72%]">
-                                        <span className="mb-1 block font-display text-[8px] font-bold uppercase tracking-[0.25em] text-white/60 md:text-[9px]">{topAd.sponsor} · 贊助</span>
-                                        <p className="line-clamp-2 font-serif text-sm font-bold leading-snug tracking-wide text-white md:text-lg">{topAd.title}</p>
+                                    <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/55 to-black/10" />
+                                    <div className="relative min-w-0 max-w-[78%]">
+                                        <span className="mb-1.5 inline-block rounded-full bg-white/15 px-2.5 py-0.5 font-display text-[9px] font-bold uppercase tracking-[0.22em] text-white/90">{topAd.sponsor}</span>
+                                        <div className="line-clamp-2 font-serif text-sm font-black leading-snug text-white group-hover:text-brand-gold transition-colors md:text-lg">{topAd.title}</div>
                                     </div>
                                 </a>
                             </div>
                         )}
 
-                        <div dangerouslySetInnerHTML={{ __html: bodyBefore }} />
-                        {inlineAd && <InlineArticleBanner ad={inlineAd} />}
-                        {bodyAfter && <div dangerouslySetInnerHTML={{ __html: bodyAfter }} />}
+                        <div ref={articleBodyRef}>
+                            <div className="article-prose" dangerouslySetInnerHTML={{ __html: bodyBefore }} />
+                            {inlineAd && <InlineArticleBanner ad={inlineAd} />}
+                            {bodyAfter && <div className="article-prose" dangerouslySetInnerHTML={{ __html: bodyAfter }} />}
 
-                        {placeholderTail !== null && (
-                            <>
-                                {/* 上下各一張全寬圖，取代原本左右並排（並排在窄欄寬會擠成兩條細長圖）*/}
-                                <div className="my-10 md:my-16 flex flex-col gap-4 md:gap-6">
-                                    <div className="w-full aspect-[832/470] bg-theme-text/5 border border-theme-text/10 overflow-hidden rounded-sm">
-                                        <img src="https://images.unsplash.com/photo-1499209974431-9dddcece7f88?auto=format&fit=crop&q=80&w=1600" loading="lazy" decoding="async" className="w-full h-full object-cover" alt="文章內容圖片一" />
+                            {placeholderTail !== null && (
+                                <>
+                                    {/* 上下各一張全寬圖，取代原本左右並排（並排在窄欄寬會擠成兩條細長圖）*/}
+                                    <div className="my-10 md:my-16 flex flex-col gap-5 md:gap-6">
+                                        <div className="w-full aspect-[832/470] bg-theme-text/5 overflow-hidden rounded-2xl">
+                                            <img src="https://images.unsplash.com/photo-1499209974431-9dddcece7f88?auto=format&fit=crop&q=80&w=1600" loading="lazy" decoding="async" className="w-full h-full object-cover" alt="文章內容圖片一" />
+                                        </div>
+                                        <div className="w-full aspect-[832/470] bg-theme-text/5 overflow-hidden rounded-2xl">
+                                            <img src="https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&q=80&w=1600" loading="lazy" decoding="async" className="w-full h-full object-cover" alt="文章內容圖片二" />
+                                        </div>
                                     </div>
-                                    <div className="w-full aspect-[832/470] bg-theme-text/5 border border-theme-text/10 overflow-hidden rounded-sm">
-                                        <img src="https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&q=80&w=1600" loading="lazy" decoding="async" className="w-full h-full object-cover" alt="文章內容圖片二" />
-                                    </div>
-                                </div>
 
-                                <div dangerouslySetInnerHTML={{ __html: placeholderTail }} />
-                            </>
-                        )}
+                                    <div className="article-prose" dangerouslySetInnerHTML={{ __html: placeholderTail }} />
+                                </>
+                            )}
+                        </div>
 
                         <div className="mt-12 md:mt-16 pt-8 border-t border-theme-text/10 flex flex-col sm:flex-row justify-between items-center gap-6">
-                            <div className="flex flex-wrap justify-center gap-2">
+                            <div className="flex flex-wrap justify-center sm:justify-start gap-2">
                                 {articleTags.map((tag) => (
-                                    <button key={tag} onClick={() => goToTag(tag)} className="font-display text-[10px] font-bold uppercase tracking-widest border border-theme-text/20 text-theme-text/80 px-3 py-1 hover:bg-theme-text hover:text-theme-bg cursor-pointer transition rounded-full">
+                                    <button key={tag} type="button" onClick={() => goToTag(tag)} className="rounded-full bg-[#F4F0EA] text-theme-text/75 text-xs font-bold px-3.5 py-1.5 hover:bg-theme-text hover:text-theme-bg cursor-pointer transition-colors">
                                         #{tag.replace(/\s+/g, '')}
                                     </button>
                                 ))}
                             </div>
                             <div className="flex lg:hidden">
-                                <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="text-[10px] font-display tracking-widest uppercase text-theme-text/60 hover:text-theme-text transition-colors"><i className="fas fa-arrow-up mr-2"></i>回到頂端</button>
+                                <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="rounded-full bg-[#F4F0EA] px-4 py-2 text-xs font-bold text-theme-text/70 hover:bg-theme-text hover:text-theme-bg transition-colors cursor-pointer"><i className="fas fa-arrow-up mr-2"></i>回到頂端</button>
+                            </div>
+                        </div>
+
+                        {/* 文末承接：帶走今日晨光圖卡 + 會員招募導流（承接從 LINE 直接進文章的讀者） */}
+                        <div className="mt-10 space-y-4">
+                            <DailyGreetingBar />
+
+                            <div className="rounded-2xl bg-[#181715] text-white px-5 py-5 sm:px-6 sm:py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                <div className="min-w-0">
+                                    <span className="inline-block font-display text-[10px] font-bold uppercase tracking-[0.24em] text-brand-gold mb-1">
+                                        Support Independent Faith Journalism
+                                    </span>
+                                    <h3 className="font-serif text-lg sm:text-xl font-black text-white leading-snug">
+                                        喜歡這篇深度報導？加入論壇報會員
+                                    </h3>
+                                    <p className="mt-1 text-xs sm:text-sm text-white/65">
+                                        解鎖 2007–2018 信仰知識庫、全版閱讀與無干擾深度專題。
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => goToCategory('會員招募')}
+                                    className="shrink-0 self-start sm:self-center rounded-full bg-brand-red hover:bg-white hover:text-brand-red text-white px-5 py-2.5 text-xs font-bold tracking-wider transition-colors cursor-pointer inline-flex items-center gap-2"
+                                >
+                                    了解會員方案 <i className="fas fa-arrow-right text-[10px]" />
+                                </button>
                             </div>
                         </div>
                     </div>
 
-                    <div className="lg:col-span-4 space-y-10 md:space-y-12 mt-8 lg:mt-0">
+                    <div className="lg:col-span-4 space-y-8 md:space-y-10 mt-8 lg:mt-0">
                         <PopularArticleList items={popularNews} openArticle={openArticle} />
 
                         {sidebarAd && <StickySidebarAd ad={sidebarAd} />}
                     </div>
                 </div>
 
-                <div className="max-w-[90rem] mx-auto px-6 md:px-12 lg:px-20 mt-16 md:mt-20 pt-16 border-t border-theme-text/10">
-                    <div className="flex items-end justify-between mb-8 md:mb-10">
-                        <h2 className="font-display text-3xl md:text-5xl font-black uppercase tracking-tighter text-theme-text">推薦文章 <span className="text-theme-text/40 font-light text-xl md:text-3xl ml-2">/ UP NEXT</span></h2>
-                        <button type="button" onClick={() => goToCategory('最新文章')} className="font-display text-xs md:text-sm font-bold uppercase tracking-widest text-brand-red hover:text-theme-text transition hidden md:block">View All Features &rarr;</button>
+                <div className="max-w-[90rem] mx-auto px-5 sm:px-6 md:px-12 lg:px-20 mt-16 md:mt-24">
+                    <div className="flex items-end justify-between gap-4 mb-8 md:mb-10">
+                        <div>
+                            <div className="flex items-center gap-2 mb-2">
+                                <span className="w-2 h-2 rounded-full bg-brand-red" />
+                                <span className="font-display text-[11px] font-bold uppercase tracking-[0.26em] text-brand-red">
+                                    Up Next
+                                </span>
+                            </div>
+                            <h2 className="font-serif text-2xl sm:text-3xl md:text-4xl font-black tracking-tight text-theme-text">
+                                推薦文章
+                            </h2>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => goToCategory('最新文章')}
+                            className="hidden md:inline-flex items-center gap-2 rounded-full bg-theme-text/[0.06] text-theme-text/80 hover:bg-theme-text hover:text-theme-bg text-xs font-bold tracking-wider px-4 py-2 transition-colors cursor-pointer"
+                        >
+                            探索更多 <i className="fas fa-arrow-right text-[10px]" />
+                        </button>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-7">
                         {recommendedNews.map(n => (
                             <button type="button" key={n.id} className="group cursor-pointer flex flex-col h-full text-left" onClick={() => openArticle(n.id)}>
-                                <div className="w-full aspect-[832/470] bg-theme-text/10 overflow-hidden mb-4 border border-theme-text/5 rounded-sm">
-                                    <img src={n.imageUrl} loading="lazy" decoding="async" className="w-full h-full object-cover" alt={n.title} />
+                                <div className="relative w-full aspect-[832/470] bg-theme-text/5 overflow-hidden rounded-2xl mb-4">
+                                    <img src={n.imageUrl} loading="lazy" decoding="async" className="w-full h-full object-cover transition-opacity duration-500 group-hover:opacity-90" alt={n.title} />
+                                    <span className="absolute top-2.5 left-2.5 rounded-full bg-theme-bg/95 text-brand-red text-[10px] font-bold px-2.5 py-0.5">
+                                        {n.category}
+                                    </span>
                                 </div>
-                                <span className="text-brand-red font-display font-bold text-[10px] uppercase tracking-widest mb-2">{n.category}</span>
-                                <h3 className="text-lg md:text-xl font-serif font-bold text-theme-text leading-[1.4] md:leading-snug group-hover:text-brand-red transition-colors line-clamp-2 mb-3 tracking-wide md:tracking-normal">{n.title}</h3>
-                                <div className="mt-auto font-display text-[9px] uppercase tracking-widest text-theme-text/60 pt-4 border-t border-theme-text/10">
-                                    {n.author} &nbsp;|&nbsp; {formatArticleDate(n.date)}
+                                <h3 className="text-base md:text-lg font-serif font-bold text-theme-text leading-snug group-hover:text-brand-red transition-colors line-clamp-2 mb-2.5">{n.title}</h3>
+                                <div className="mt-auto text-xs text-theme-text/50 flex items-center gap-2">
+                                    <span className="truncate">{n.author}</span>
+                                    <span className="w-1 h-1 rounded-full bg-theme-text/25 shrink-0" />
+                                    <span className="shrink-0">{formatArticleDate(n.date)}</span>
                                 </div>
                             </button>
                         ))}
@@ -303,9 +460,9 @@ export default function ArticleDetail({ articleId, openArticle, goToCategory, go
                 </div>
             </div>
 
-            <button type="button" className="w-full bg-theme-text text-theme-bg py-16 md:py-40 px-6 text-center group cursor-pointer border-t border-theme-text/10" onClick={() => goToCategory('首頁')}>
-                <h2 className="text-4xl sm:text-6xl md:text-8xl font-serif font-black text-theme-bg group-hover:text-brand-red transition-colors duration-500 leading-none">
-                    Back to Index <i className="fas fa-long-arrow-alt-right ml-2 md:ml-4 inline-block transform md:group-hover:translate-x-12 transition-transform duration-500 text-brand-red"></i>
+            <button type="button" className="w-full bg-[#181715] text-white py-16 md:py-32 px-6 text-center group cursor-pointer" onClick={() => goToCategory('首頁')}>
+                <h2 className="text-4xl sm:text-6xl md:text-8xl font-serif font-black text-white group-hover:text-brand-gold transition-colors duration-500 leading-none">
+                    Back to Index <i className="fas fa-long-arrow-alt-right ml-2 md:ml-4 inline-block transform md:group-hover:translate-x-8 transition-transform duration-500 text-brand-red"></i>
                 </h2>
             </button>
         </>

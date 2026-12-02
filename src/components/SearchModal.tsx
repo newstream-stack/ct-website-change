@@ -155,23 +155,24 @@ export default function SearchModal({
   if (!isOpen) return null;
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="網站搜尋" className="fixed inset-0 z-50 flex flex-col items-center justify-start pt-[10vh] px-4 md:px-8 bg-theme-bg/95 backdrop-blur-lg transition-all duration-300 animate-fade-in">
+    <div role="dialog" aria-modal="true" aria-label="網站搜尋" className="fixed inset-0 h-[100dvh] z-50 flex flex-col items-center justify-start pt-20 sm:pt-[10vh] pb-4 px-4 md:px-8 bg-theme-bg/95 backdrop-blur-lg overflow-hidden transition-all duration-300 animate-fade-in">
       {/* Close button top right */}
-      <button 
+      <button
+        type="button"
         onClick={onClose}
         aria-label="關閉搜尋"
-        className="absolute top-6 right-6 w-12 h-12 rounded-full border border-theme-text/10 flex items-center justify-center text-theme-text/60 hover:text-theme-text hover:border-theme-text/30 hover:rotate-90 transition-all duration-300 cursor-pointer z-50"
+        className="absolute top-4 right-4 sm:top-6 sm:right-6 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#F4F0EA] border border-theme-text/[0.08] flex items-center justify-center text-theme-text/70 hover:bg-[#181715] hover:text-white transition-colors duration-300 cursor-pointer z-50"
       >
-        <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
         </svg>
       </button>
 
       {/* Main Search Panel */}
-      <div className="w-full max-w-4xl flex flex-col gap-8 animate-fade-in-up">
+      <div className="w-full max-w-4xl flex-1 min-h-0 flex flex-col gap-5 sm:gap-7 animate-fade-in-up">
         {/* Large Input Area */}
-        <div className="relative group">
-          <i className="fas fa-search absolute left-6 top-1/2 -translate-y-1/2 text-theme-text/30 text-xl group-focus-within:text-brand-red transition-colors" />
+        <div className="relative group shrink-0">
+          <i className="fas fa-search absolute left-5 sm:left-6 top-1/2 -translate-y-1/2 text-theme-text/35 text-lg sm:text-xl group-focus-within:text-brand-red transition-colors" />
           <input
             ref={inputRef}
             type="text"
@@ -179,13 +180,14 @@ export default function SearchModal({
             value={query}
             maxLength={200}
             onChange={(e) => setQuery(e.target.value)}
-            className="w-full bg-theme-text/5 border border-theme-text/15 rounded-2xl pl-16 pr-12 py-5 text-lg md:text-2xl text-theme-text focus:outline-none focus:border-brand-red/50 focus:ring-1 focus:ring-brand-red/50 transition-all font-sans font-medium placeholder-theme-text/25"
+            className="w-full bg-[#F4F0EA] border border-theme-text/10 rounded-2xl pl-12 sm:pl-16 pr-12 py-4 sm:py-5 text-base sm:text-lg md:text-2xl text-theme-text focus:outline-none focus:border-brand-red focus:ring-1 focus:ring-brand-red/30 transition-colors font-sans font-medium placeholder-theme-text/30"
           />
           {query && (
-            <button 
+            <button
+              type="button"
               onClick={() => setQuery('')}
               aria-label="清除搜尋文字"
-              className="absolute right-6 top-1/2 -translate-y-1/2 text-theme-text/40 hover:text-theme-text cursor-pointer transition-colors"
+              className="absolute right-5 top-1/2 -translate-y-1/2 text-theme-text/40 hover:text-theme-text cursor-pointer transition-colors"
             >
               <i className="fas fa-times-circle text-lg" />
             </button>
@@ -194,7 +196,7 @@ export default function SearchModal({
 
         {/* Search Scope Tabs */}
         <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex bg-theme-text/5 rounded-full p-1">
+          <div className="inline-flex bg-[#F4F0EA] border border-theme-text/[0.06] rounded-full p-1">
             {([
               { value: 'news' as const, label: '最新新聞' },
               { value: 'knowledge' as const, label: '信仰知識庫' },
@@ -204,7 +206,7 @@ export default function SearchModal({
                 type="button"
                 onClick={() => { setScope(tab.value); setSelectedYear(null); }}
                 className={`px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-bold tracking-wide transition-colors cursor-pointer ${
-                  scope === tab.value ? 'bg-brand-red text-white' : 'text-theme-text/50 hover:text-theme-text'
+                  scope === tab.value ? 'bg-[#181715] text-white' : 'text-theme-text/60 hover:text-theme-text'
                 }`}
               >
                 {tab.label}
@@ -217,7 +219,7 @@ export default function SearchModal({
               <select
                 value={selectedYear ?? 'all'}
                 onChange={(e) => setSelectedYear(e.target.value === 'all' ? null : Number(e.target.value))}
-                className="appearance-none bg-theme-text/5 border border-theme-text/15 rounded-full pl-4 pr-9 py-2 text-xs sm:text-sm font-bold text-theme-text focus:outline-none focus:border-brand-red/50 cursor-pointer"
+                className="appearance-none bg-[#F4F0EA] border border-theme-text/10 rounded-full pl-4 pr-9 py-2 text-base font-bold text-theme-text focus:outline-none focus:border-brand-red cursor-pointer"
               >
                 <option value="all">全部年份</option>
                 {ARCHIVE_YEARS.map((year) => (
@@ -232,15 +234,15 @@ export default function SearchModal({
         </div>
 
         {scope === 'knowledge' && !isSubscribed && (
-          <p className="text-xs leading-relaxed text-theme-text/45 -mt-4">
+          <p className="text-xs leading-relaxed text-theme-text/55 -mt-3">
             信仰知識庫收錄 {EARLIEST_ARCHIVE_YEAR}－{LATEST_ARCHIVE_YEAR} 年歷史報導，
-            <button type="button" onClick={() => { goToCategory('會員招募'); onClose(); }} className="text-brand-red font-bold hover:underline">訂閱方案</button>
+            <button type="button" onClick={() => { goToCategory('會員招募'); onClose(); }} className="text-brand-red font-bold hover:underline cursor-pointer">訂閱方案</button>
             後即可查看完整內容。
           </p>
         )}
 
         {/* Dynamic Content Area */}
-        <div className="flex-1 min-h-[50vh] overflow-y-auto max-h-[65vh] hide-scrollbar pb-12">
+        <div className="flex-1 min-h-0 overflow-y-auto hide-scrollbar pb-8">
           {isSearching ? (
             <div className="flex items-center justify-center py-20 gap-3 font-display text-xs font-bold uppercase tracking-widest text-theme-text/50">
               <span className="w-2 h-2 rounded-full bg-brand-red animate-pulse" /> 搜尋中
@@ -254,13 +256,17 @@ export default function SearchModal({
             /* Recommendations & Popular keywords */
             <div className="flex flex-col gap-8 py-4">
               <div className="space-y-3.5 text-left">
-                <h4 className="text-[10px] font-bold uppercase tracking-widest text-theme-text/40">熱門搜尋 Popular Searches</h4>
+                <div className="flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-brand-red" />
+                  <h4 className="text-[11px] font-display font-bold uppercase tracking-[0.22em] text-theme-text/50">熱門搜尋 Popular Searches</h4>
+                </div>
                 <div className="flex flex-wrap gap-2.5">
                   {POPULAR_KEYWORDS.map((keyword) => (
                     <button
+                      type="button"
                       key={keyword}
                       onClick={() => handleKeywordClick(keyword)}
-                      className="px-4 py-2 bg-theme-text/5 hover:bg-brand-red hover:text-white rounded-full text-xs sm:text-sm font-medium tracking-wide transition-all cursor-pointer active:scale-95 border border-theme-text/5"
+                      className="px-4 py-2 bg-[#F4F0EA] hover:bg-brand-red hover:text-white rounded-full text-xs sm:text-sm font-medium tracking-wide transition-colors cursor-pointer border border-theme-text/[0.06]"
                     >
                       {keyword}
                     </button>
@@ -269,28 +275,31 @@ export default function SearchModal({
               </div>
 
               {/* Default Featured Goods */}
-              <div className="space-y-4 text-left mt-4 border-t border-theme-text/5 pt-8">
-                <h4 className="text-[10px] font-bold uppercase tracking-widest text-theme-text/40">精選信仰好物 Featured Goods</h4>
+              <div className="space-y-4 text-left mt-2 border-t border-theme-text/10 pt-8">
+                <div className="flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-brand-gold" />
+                  <h4 className="text-[11px] font-display font-bold uppercase tracking-[0.22em] text-theme-text/50">精選信仰好物 Featured Goods</h4>
+                </div>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                   {featuredProducts.map((product) => (
                     <button
                       type="button"
                       key={product.id}
                       onClick={() => handleProductClick(product.id)}
-                      className="w-full text-left bg-theme-text/3 border border-theme-text/5 rounded-xl overflow-hidden hover:bg-theme-text/5 transition-all duration-300 cursor-pointer group flex flex-col h-full"
+                      className="w-full text-left bg-[#F4F0EA] hover:bg-[#ECE6DC] border border-theme-text/[0.06] rounded-2xl overflow-hidden transition-colors duration-300 cursor-pointer group flex flex-col h-full"
                     >
                       <div className="h-28 overflow-hidden bg-theme-text/5 relative">
-                        <img 
-                          src={product.imageUrl} 
-                          alt={product.name} 
+                        <img
+                          src={product.imageUrl}
+                          alt={product.name}
                           loading="lazy"
                           decoding="async"
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
+                          className="w-full h-full object-cover"
                         />
                       </div>
                       <div className="p-3.5 flex flex-col flex-grow">
                         <h5 className="font-serif font-bold text-xs sm:text-sm text-theme-text line-clamp-1 group-hover:text-brand-red transition-colors">{product.name}</h5>
-                        <p className="text-[10px] text-theme-text/40 mt-0.5 line-clamp-1">{product.englishName}</p>
+                        <p className="text-[10px] text-theme-text/45 mt-0.5 line-clamp-1">{product.englishName}</p>
                         <span className="text-xs font-display font-bold text-brand-red mt-2 block">NT$ {product.price.toLocaleString()}</span>
                       </div>
                     </button>
@@ -301,11 +310,11 @@ export default function SearchModal({
           ) : articleResults.length === 0 && knowledgeResults.length === 0 && productResults.length === 0 ? (
             /* No Results Found */
             <div className="flex flex-col items-center justify-center py-20 text-center">
-              <div className="w-16 h-16 rounded-full bg-theme-text/5 flex items-center justify-center border border-theme-text/10 text-theme-text/30 mb-6 animate-pulse">
+              <div className="w-16 h-16 rounded-full bg-[#F4F0EA] flex items-center justify-center border border-theme-text/[0.08] text-theme-text/35 mb-6">
                 <i className="fas fa-search-minus text-2xl" />
               </div>
               <h4 className="font-serif font-black text-xl mb-2">查無搜尋結果</h4>
-              <p className="text-sm text-theme-text/50 font-light max-w-xs leading-relaxed">
+              <p className="text-sm text-theme-text/55 font-light max-w-xs leading-relaxed">
                 我們找不到與「<span className="font-bold text-brand-red">{query}</span>」相關的內容。請嘗試使用其他關鍵字或減少字數。
               </p>
             </div>
@@ -315,29 +324,30 @@ export default function SearchModal({
               {/* Articles / Knowledge Base (Left Column) */}
               {scope === 'news' ? (
                 <div className="space-y-4">
-                  <div className="flex justify-between items-center border-b border-theme-text/10 pb-2.5">
-                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-theme-text/40">相關文章 Articles ({articleResults.length})</h4>
+                  <div className="flex items-center gap-2 border-b border-theme-text/10 pb-2.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-brand-red" />
+                    <h4 className="text-[11px] font-display font-bold uppercase tracking-[0.22em] text-theme-text/50">相關文章 Articles ({articleResults.length})</h4>
                   </div>
                   {articleResults.length === 0 ? (
-                    <p className="text-sm text-theme-text/40 py-4 italic">無相關文章</p>
+                    <p className="text-sm text-theme-text/45 py-4 italic">無相關文章</p>
                   ) : (
-                    <div className="flex flex-col gap-3.5">
+                    <div className="flex flex-col gap-3">
                       {articleResults.map((item) => (
                         <button
                           type="button"
                           key={item.id}
                           onClick={() => handleArticleClick(item.id)}
-                          className="w-full text-left p-3.5 rounded-xl border border-theme-text/5 hover:border-brand-red/20 bg-theme-text/2 hover:bg-theme-text/5 transition-all duration-300 cursor-pointer group flex flex-col gap-1.5"
+                          className="w-full text-left p-4 rounded-2xl border border-theme-text/[0.06] bg-[#F4F0EA] hover:bg-[#ECE6DC] transition-colors duration-300 cursor-pointer group flex flex-col gap-1.5"
                         >
                           <div className="flex justify-between items-center text-[10px] font-bold tracking-wider text-brand-red uppercase">
                             <span>{item.category}</span>
-                            <span className="text-theme-text/40 font-normal font-sans">{formatArticleDate(item.date)}</span>
+                            <span className="text-theme-text/45 font-normal font-sans">{formatArticleDate(item.date)}</span>
                           </div>
                           <h5 className="font-bold text-sm sm:text-base text-theme-text group-hover:text-brand-red transition-colors line-clamp-2 leading-snug">
                             {item.title}
                           </h5>
                           {item.excerpt && (
-                            <p className="text-xs text-theme-text/50 line-clamp-1 mt-0.5">
+                            <p className="text-xs text-theme-text/55 line-clamp-1 mt-0.5">
                               {item.excerpt}
                             </p>
                           )}
@@ -348,13 +358,14 @@ export default function SearchModal({
                 </div>
               ) : (
                 <div className="space-y-4">
-                  <div className="flex justify-between items-center border-b border-theme-text/10 pb-2.5">
-                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-theme-text/40">信仰知識庫 Knowledge Base ({knowledgeResults.length})</h4>
+                  <div className="flex items-center gap-2 border-b border-theme-text/10 pb-2.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-brand-gold" />
+                    <h4 className="text-[11px] font-display font-bold uppercase tracking-[0.22em] text-theme-text/50">信仰知識庫 Knowledge Base ({knowledgeResults.length})</h4>
                   </div>
                   {knowledgeResults.length === 0 ? (
-                    <p className="text-sm text-theme-text/40 py-4 italic">無相關收錄</p>
+                    <p className="text-sm text-theme-text/45 py-4 italic">無相關收錄</p>
                   ) : (
-                    <div className="flex flex-col gap-3.5">
+                    <div className="flex flex-col gap-3">
                       {knowledgeResults.map((item) => {
                         const isLocked = !isSubscribed;
                         return (
@@ -362,18 +373,18 @@ export default function SearchModal({
                             type="button"
                             key={item.id}
                             onClick={() => handleKnowledgeArticleClick(item)}
-                            className="w-full text-left p-3.5 rounded-xl border border-theme-text/5 hover:border-brand-red/20 bg-theme-text/2 hover:bg-theme-text/5 transition-all duration-300 cursor-pointer group flex flex-col gap-1.5"
+                            className="w-full text-left p-4 rounded-2xl border border-theme-text/[0.06] bg-[#F4F0EA] hover:bg-[#ECE6DC] transition-colors duration-300 cursor-pointer group flex flex-col gap-1.5"
                           >
                             <div className="flex justify-between items-center text-[10px] font-bold tracking-wider text-brand-red uppercase">
                               <span>{item.source}</span>
-                              <span className="text-theme-text/40 font-normal font-sans">{formatArticleDate(item.date)}</span>
+                              <span className="text-theme-text/45 font-normal font-sans">{formatArticleDate(item.date)}</span>
                             </div>
                             <h5 className="font-bold text-sm sm:text-base text-theme-text group-hover:text-brand-red transition-colors line-clamp-2 leading-snug">
                               {item.title}
                             </h5>
-                            <span className="text-xs text-theme-text/50 mt-0.5 flex items-center gap-1.5">
+                            <span className="text-xs text-theme-text/55 mt-0.5 flex items-center gap-1.5">
                               {isLocked ? (
-                                <><i className="fas fa-lock text-[10px] text-brand-red" /> 訂閱後可解鎖</>
+                                <><i className="fas fa-lock text-[10px] text-brand-gold" /> 訂閱後可解鎖</>
                               ) : (
                                 <>{item.author}</>
                               )}
@@ -388,30 +399,31 @@ export default function SearchModal({
 
               {/* Products (Right Column) */}
               <div className="space-y-4">
-                <div className="flex justify-between items-center border-b border-theme-text/10 pb-2.5">
-                  <h4 className="text-[10px] font-bold uppercase tracking-widest text-theme-text/40">信仰好物 Goods ({productResults.length})</h4>
+                <div className="flex items-center gap-2 border-b border-theme-text/10 pb-2.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-brand-teal" />
+                  <h4 className="text-[11px] font-display font-bold uppercase tracking-[0.22em] text-theme-text/50">信仰好物 Goods ({productResults.length})</h4>
                 </div>
                 {productResults.length === 0 ? (
-                  <p className="text-sm text-theme-text/40 py-4 italic">無相關商品</p>
+                  <p className="text-sm text-theme-text/45 py-4 italic">無相關商品</p>
                 ) : (
-                  <div className="flex flex-col gap-3.5">
+                  <div className="flex flex-col gap-3">
                     {productResults.map((product) => (
                       <button
                         type="button"
                         key={product.id}
                         onClick={() => handleProductClick(product.id)}
-                        className="w-full text-left flex gap-4 p-3 rounded-xl border border-theme-text/5 hover:border-brand-red/20 bg-theme-text/2 hover:bg-theme-text/5 transition-all duration-300 cursor-pointer group"
+                        className="w-full text-left flex gap-4 p-3 rounded-2xl border border-theme-text/[0.06] bg-[#F4F0EA] hover:bg-[#ECE6DC] transition-colors duration-300 cursor-pointer group"
                       >
-                        <div className="w-16 h-20 bg-theme-text/5 border border-theme-text/10 rounded-sm overflow-hidden flex-shrink-0 relative">
-                          <img 
-                            src={product.imageUrl} 
-                            alt={product.name} 
+                        <div className="w-16 h-20 bg-theme-bg border border-theme-text/[0.08] rounded-xl overflow-hidden flex-shrink-0 relative">
+                          <img
+                            src={product.imageUrl}
+                            alt={product.name}
                             loading="lazy"
                             decoding="async"
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
+                            className="w-full h-full object-cover"
                           />
                         </div>
-                        <div className="flex-1 flex flex-col justify-center">
+                        <div className="flex-1 flex flex-col justify-center min-w-0">
                           <h5 className="font-serif font-bold text-sm text-theme-text group-hover:text-brand-red transition-colors line-clamp-1 leading-snug">
                             {product.name}
                           </h5>
@@ -422,7 +434,7 @@ export default function SearchModal({
                             NT$ {product.price.toLocaleString()}
                           </span>
                         </div>
-                        <div className="flex items-center pr-2 text-theme-text/20 group-hover:text-brand-red transition-colors">
+                        <div className="flex items-center pr-2 text-theme-text/25 group-hover:text-brand-red transition-colors">
                           <i className="fas fa-chevron-right text-xs" />
                         </div>
                       </button>

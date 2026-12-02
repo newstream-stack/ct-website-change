@@ -15,12 +15,19 @@ const ZOOM_STEP = 0.25;
 
 function GatePrompt({ title, description, ctaLabel, onCta }: { title: string; description: string; ctaLabel: string; onCta: () => void }) {
   return (
-    <div className="min-h-[100dvh] pt-[150px] md:pt-40 pb-24 flex items-center justify-center bg-theme-bg text-theme-text px-6">
-      <div className="text-center max-w-md">
-        <span className="inline-block font-display text-brand-red tracking-[0.3em] uppercase text-xs font-bold mb-4">全版閱讀</span>
-        <h1 className="font-serif text-3xl font-black mb-4">{title}</h1>
-        <p className="text-sm text-theme-text/60 mb-8 leading-relaxed">{description}</p>
-        <button type="button" onClick={onCta} className="bg-brand-red text-white px-8 py-3 text-sm font-bold tracking-widest hover:bg-theme-text transition-colors">
+    <div className="min-h-[100dvh] pt-[150px] md:pt-40 pb-24 flex items-center justify-center bg-theme-bg text-theme-text px-5">
+      <div className="text-center max-w-md w-full bg-[#F4F0EA] border border-theme-text/[0.06] rounded-3xl p-8 md:p-11 animate-fade-in-up">
+        <div className="inline-flex items-center gap-2 mb-4">
+          <span className="w-2 h-2 rounded-full bg-brand-gold" />
+          <span className="font-display text-brand-red tracking-[0.26em] uppercase text-[11px] font-bold">E-Paper · 全版閱讀</span>
+        </div>
+        <h1 className="font-serif text-3xl font-black tracking-tight mb-4">{title}</h1>
+        <p className="text-sm text-theme-text/65 mb-8 leading-relaxed">{description}</p>
+        <button
+          type="button"
+          onClick={onCta}
+          className="rounded-full bg-brand-red text-white px-8 py-3.5 text-sm font-bold tracking-widest hover:bg-[#7d151c] transition-colors cursor-pointer"
+        >
           {ctaLabel}
         </button>
       </div>
@@ -112,22 +119,22 @@ function EpaperReader() {
   const canZoomIn = zoom < MAX_ZOOM;
 
   return (
-    <div className="min-h-[100dvh] pt-[150px] md:pt-40 pb-20 bg-theme-text text-theme-bg">
-      <div className="sticky top-[190px] md:top-32 z-30 bg-brand-red text-white">
+    <div className="min-h-[100dvh] pt-[150px] md:pt-40 pb-20 bg-[#181715] text-white">
+      <div className="sticky top-[96px] md:top-[128px] z-30 bg-[#181715]/95 backdrop-blur-md border-y border-white/10 text-white">
         <div className="max-w-[1400px] mx-auto px-4 md:px-6 py-2.5 flex items-center justify-between gap-3 text-xs md:text-sm font-display tracking-widest">
           <div className="relative">
             <button
               type="button"
               onClick={() => { setIsIssuePickerOpen((v) => !v); setIssueQuery(''); }}
-              className="flex items-center gap-2 font-bold hover:opacity-80 transition-opacity cursor-pointer"
+              className="flex items-center gap-2 rounded-full bg-brand-red hover:bg-[#7d151c] text-white px-4 py-1.5 font-bold transition-colors cursor-pointer"
             >
               第 {issue.issueNumber} 期
               <i className={`fas fa-chevron-down text-[10px] transition-transform ${isIssuePickerOpen ? 'rotate-180' : ''}`}></i>
             </button>
 
             {isIssuePickerOpen && (
-              <div className="absolute top-full left-0 mt-2 w-56 bg-theme-bg text-theme-text border border-theme-text/10 rounded-sm overflow-hidden z-20 normal-case tracking-normal">
-                <div className="p-2 border-b border-theme-text/10">
+              <div className="absolute top-full left-0 mt-2 w-60 bg-theme-bg text-theme-text border border-theme-text/10 rounded-2xl shadow-xl overflow-hidden z-20 normal-case tracking-normal">
+                <div className="p-2.5 border-b border-theme-text/10">
                   <input
                     type="number"
                     inputMode="numeric"
@@ -136,7 +143,7 @@ function EpaperReader() {
                     onChange={(e) => setIssueQuery(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter') submitIssueQuery(); }}
                     placeholder="輸入期數"
-                    className="w-full px-3 py-2 text-sm font-sans font-normal border border-theme-text/15 rounded-sm bg-theme-bg text-theme-text outline-none focus:border-brand-red transition-colors"
+                    className="w-full px-3.5 py-2 text-base font-sans font-normal border border-theme-text/10 rounded-xl bg-[#F4F0EA] text-theme-text outline-none focus:border-brand-red transition-colors"
                   />
                 </div>
                 <div className="max-h-56 overflow-y-auto">
@@ -145,36 +152,36 @@ function EpaperReader() {
                       key={i.issueNumber}
                       type="button"
                       onClick={() => changeIssue(i.issueNumber)}
-                      className={`w-full text-left px-4 py-3 text-xs md:text-sm font-bold border-b border-theme-text/5 last:border-b-0 hover:bg-brand-red/10 transition-colors cursor-pointer ${
+                      className={`w-full text-left px-4 py-3 text-xs md:text-sm font-bold border-b border-theme-text/5 last:border-b-0 hover:bg-[#F4F0EA] transition-colors cursor-pointer ${
                         i.issueNumber === issue.issueNumber ? 'bg-brand-red/10 text-brand-red' : ''
                       }`}
                     >
                       第 {i.issueNumber} 期
                     </button>
                   )) : (
-                    <p className="px-4 py-3 text-xs text-theme-text/40 font-normal">找不到這個期數</p>
+                    <p className="px-4 py-3 text-xs text-theme-text/45 font-normal">找不到這個期數</p>
                   )}
                 </div>
               </div>
             )}
           </div>
 
-          <div className="flex items-center gap-3 md:gap-4">
-            <button type="button" onClick={() => setZoom((z) => Math.max(MIN_ZOOM, +(z - ZOOM_STEP).toFixed(2)))} disabled={!canZoomOut} className="disabled:opacity-30 hover:opacity-80 transition-opacity cursor-pointer disabled:cursor-not-allowed" aria-label="縮小">
+          <div className="flex items-center gap-1.5 md:gap-2.5 bg-white/[0.08] rounded-full px-2.5 py-1">
+            <button type="button" onClick={() => setZoom((z) => Math.max(MIN_ZOOM, +(z - ZOOM_STEP).toFixed(2)))} disabled={!canZoomOut} className="w-8 h-8 rounded-full flex items-center justify-center disabled:opacity-30 hover:bg-white/15 transition-colors cursor-pointer disabled:cursor-not-allowed" aria-label="縮小">
               <i className="fas fa-magnifying-glass-minus"></i>
             </button>
-            <span className="font-bold w-10 text-center">{Math.round(zoom * 100)}%</span>
-            <button type="button" onClick={() => setZoom((z) => Math.min(MAX_ZOOM, +(z + ZOOM_STEP).toFixed(2)))} disabled={!canZoomIn} className="disabled:opacity-30 hover:opacity-80 transition-opacity cursor-pointer disabled:cursor-not-allowed" aria-label="放大">
+            <span className="font-bold w-11 text-center text-brand-gold">{Math.round(zoom * 100)}%</span>
+            <button type="button" onClick={() => setZoom((z) => Math.min(MAX_ZOOM, +(z + ZOOM_STEP).toFixed(2)))} disabled={!canZoomIn} className="w-8 h-8 rounded-full flex items-center justify-center disabled:opacity-30 hover:bg-white/15 transition-colors cursor-pointer disabled:cursor-not-allowed" aria-label="放大">
               <i className="fas fa-magnifying-glass-plus"></i>
             </button>
 
-            <div className="w-px h-4 bg-white/30"></div>
+            <div className="w-px h-4 bg-white/20 mx-0.5"></div>
 
-            <button type="button" onClick={() => setPageIndex((i) => Math.max(0, i - 1))} disabled={!canPrev} className="disabled:opacity-30 hover:opacity-80 transition-opacity cursor-pointer disabled:cursor-not-allowed" aria-label="上一頁">
+            <button type="button" onClick={() => setPageIndex((i) => Math.max(0, i - 1))} disabled={!canPrev} className="w-8 h-8 rounded-full flex items-center justify-center disabled:opacity-30 hover:bg-white/15 transition-colors cursor-pointer disabled:cursor-not-allowed" aria-label="上一頁">
               <i className="fas fa-chevron-left"></i>
             </button>
-            <span className="font-bold">{page.pageNumber} / {issue.pages.length}</span>
-            <button type="button" onClick={() => setPageIndex((i) => Math.min(issue.pages.length - 1, i + 1))} disabled={!canNext} className="disabled:opacity-30 hover:opacity-80 transition-opacity cursor-pointer disabled:cursor-not-allowed" aria-label="下一頁">
+            <span className="font-bold whitespace-nowrap px-1">{page.pageNumber} / {issue.pages.length}</span>
+            <button type="button" onClick={() => setPageIndex((i) => Math.min(issue.pages.length - 1, i + 1))} disabled={!canNext} className="w-8 h-8 rounded-full flex items-center justify-center disabled:opacity-30 hover:bg-white/15 transition-colors cursor-pointer disabled:cursor-not-allowed" aria-label="下一頁">
               <i className="fas fa-chevron-right"></i>
             </button>
           </div>
@@ -182,18 +189,18 @@ function EpaperReader() {
       </div>
 
       <div className="relative">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.08),transparent_65%)]"></div>
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.06),transparent_65%)]"></div>
 
         <div className="relative max-w-[1000px] mx-auto px-4 md:px-6 mt-10 md:mt-14 overflow-auto">
           <div className="flex justify-center" style={{ paddingBottom: zoom > 1 ? `${(zoom - 1) * 60}%` : 0 }}>
             <div className="group relative w-full transition-transform duration-300 origin-top-left" style={{ transform: `scale(${zoom})` }}>
               {/* Stacked page edges for a "physical paper" feel */}
-              <div className="absolute inset-0 translate-x-2 translate-y-2 bg-black/50 rounded-sm"></div>
-              <div className="absolute inset-0 translate-x-1 translate-y-1 bg-black/30 rounded-sm"></div>
+              <div className="absolute inset-0 translate-x-2 translate-y-2 bg-black/50 rounded-2xl"></div>
+              <div className="absolute inset-0 translate-x-1 translate-y-1 bg-black/30 rounded-2xl"></div>
 
               <div
                 key={page.pageNumber}
-                className="relative bg-white rounded-sm overflow-hidden aspect-[1000/1675] shadow-[0_30px_70px_-20px_rgba(0,0,0,0.7)] ring-1 ring-white/10 animate-fade-in-up"
+                className="relative bg-white rounded-2xl overflow-hidden aspect-[1000/1675] shadow-[0_30px_70px_-20px_rgba(0,0,0,0.7)] ring-1 ring-white/10 animate-fade-in-up"
               >
                 <img loading="lazy" decoding="async" src={page.imageUrl} alt={`第 ${page.pageNumber} 頁`} className="w-full h-full object-contain" />
               </div>
@@ -204,7 +211,7 @@ function EpaperReader() {
                   type="button"
                   onClick={() => setPageIndex((i) => Math.max(0, i - 1))}
                   aria-label="上一頁"
-                  className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-1/2 w-11 h-11 rounded-full bg-white text-theme-text flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 hover:bg-brand-red hover:text-white cursor-pointer"
+                  className="hidden md:flex absolute left-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white text-theme-text shadow-md items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 hover:bg-brand-red hover:text-white cursor-pointer"
                 >
                   <i className="fas fa-chevron-left"></i>
                 </button>
@@ -214,7 +221,7 @@ function EpaperReader() {
                   type="button"
                   onClick={() => setPageIndex((i) => Math.min(issue.pages.length - 1, i + 1))}
                   aria-label="下一頁"
-                  className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 w-11 h-11 rounded-full bg-white text-theme-text flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 hover:bg-brand-red hover:text-white cursor-pointer"
+                  className="hidden md:flex absolute right-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white text-theme-text shadow-md items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 hover:bg-brand-red hover:text-white cursor-pointer"
                 >
                   <i className="fas fa-chevron-right"></i>
                 </button>
@@ -231,7 +238,7 @@ function EpaperReader() {
                 onClick={() => setPageIndex(idx)}
                 aria-label={`第 ${p.pageNumber} 頁`}
                 className={`rounded-full transition-all duration-300 cursor-pointer ${
-                  idx === pageIndex ? 'w-6 h-2 bg-brand-red' : 'w-2 h-2 bg-theme-bg/25 hover:bg-theme-bg/50'
+                  idx === pageIndex ? 'w-6 h-2 bg-brand-gold' : 'w-2 h-2 bg-white/25 hover:bg-white/50'
                 }`}
               />
             ))}

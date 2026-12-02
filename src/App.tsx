@@ -2,11 +2,10 @@ import { lazy, Suspense, useCallback, useEffect, useState, type LazyExoticCompon
 import { useAuth } from './hooks/useAuth';
 import { NEWS_CATEGORIES } from './data/index';
 import Header from './components/Header';
-import HomeAccordion from './pages/HomeAccordion';
+import HomeNewsGrid from './pages/HomeNewsGrid';
 import { CartItem, Product } from './types';
 import FloatingImageAd from './components/FloatingImageAd';
 import FloatingDonateButton from './components/FloatingDonateButton';
-import SplashAd from './components/SplashAd';
 import Footer from './components/Footer';
 import { buildRouteUrl, createRoute, readRoute, type AppRoute } from './routing';
 import { backfillLegacyProductStock, readJsonStorage, writeJsonStorage } from './utils/storage';
@@ -30,7 +29,7 @@ const TagResultsPage = lazy(() => import('./pages/TagResultsPage'));
 const AuthorResultsPage = lazy(() => import('./pages/AuthorResultsPage'));
 const PaymentResultPage = lazy(() => import('./pages/PaymentResultPage'));
 const EpaperPage = lazy(() => import('./pages/EpaperPage'));
-const HomeNewsGrid = lazy(() => import('./pages/HomeNewsGrid'));
+const HomeAccordion = lazy(() => import('./pages/HomeAccordion'));
 
 // 不需要任何 props 的靜態頁：新增一頁只要在這裡加一行
 const STATIC_PAGES: Record<string, LazyExoticComponent<ComponentType>> = {
@@ -45,7 +44,7 @@ const STATIC_PAGES: Record<string, LazyExoticComponent<ComponentType>> = {
   '祝福卡申辦/捐款': lazy(() => import('./pages/BlessingCardPage')),
 };
 
-const BOTTOM_AD_EXCLUDED_CATEGORIES = ['奉獻', '信仰好物', '會員中心', '會員招募', '會員專區', '活動報名', '全版閱讀', '關於我們', '新聞連絡', '我要投稿', '申請合作', '客戶服務', '論壇Line貼圖', '祝福卡申辦/捐款', '版權隱私權聲明', '財務報表'];
+const BOTTOM_AD_EXCLUDED_CATEGORIES = ['奉獻', '信仰好物', '會員中心', '會員招募', '會員專區', '活動報名', '全版閱讀', '付款結果', '關於我們', '新聞連絡', '我要投稿', '申請合作', '客戶服務', '論壇Line貼圖', '祝福卡申辦/捐款', '版權隱私權聲明', '財務報表'];
 
 const isCartItems = (value: unknown): value is CartItem[] => Array.isArray(value) && value.every((item) => {
   if (typeof item !== 'object' || item === null) return false;
@@ -62,7 +61,7 @@ const isCartItems = (value: unknown): value is CartItem[] => Array.isArray(value
 function RouteFallback() {
   return (
     <div className="min-h-[100dvh] pt-[190px] md:pt-32 flex items-center justify-center bg-theme-bg text-theme-text">
-      <div className="flex items-center gap-3 font-display text-xs font-bold uppercase tracking-[0.2em] text-theme-text/50">
+      <div className="inline-flex items-center gap-3 rounded-full bg-[#F4F0EA] px-5 py-2.5 font-display text-xs font-bold uppercase tracking-[0.22em] text-theme-text/60">
         <span className="w-2 h-2 rounded-full bg-brand-red animate-pulse" />
         Loading
       </div>
@@ -72,11 +71,24 @@ function RouteFallback() {
 
 function NotFoundPage({ onGoHome }: { onGoHome: () => void }) {
   return (
-    <div className="min-h-[100dvh] pt-[150px] md:pt-40 pb-24 flex items-center justify-center bg-theme-bg text-theme-text px-6">
-      <div className="text-center">
-        <p className="font-display text-brand-red text-sm tracking-[0.3em] font-bold mb-3">404</p>
-        <h1 className="font-serif text-3xl font-black mb-4">找不到這個頁面</h1>
-        <button type="button" onClick={onGoHome} className="bg-brand-red text-white px-7 py-3 text-sm font-bold tracking-widest">回到首頁</button>
+    <div className="min-h-[100dvh] pt-[150px] md:pt-40 pb-24 flex items-center justify-center bg-theme-bg text-theme-text px-5">
+      <div className="w-full max-w-lg rounded-3xl bg-[#F4F0EA] px-8 py-12 sm:px-14 sm:py-16 text-center">
+        <div className="inline-flex items-center gap-2 mb-4">
+          <span className="w-2 h-2 rounded-full bg-brand-red" />
+          <span className="font-display text-brand-red text-xs tracking-[0.28em] font-bold uppercase">
+            Error 404
+          </span>
+        </div>
+        <h1 className="font-serif text-3xl sm:text-4xl font-black tracking-tight mb-6">
+          找不到這個頁面
+        </h1>
+        <button
+          type="button"
+          onClick={onGoHome}
+          className="inline-flex items-center gap-2 rounded-full bg-brand-red hover:bg-theme-text text-white px-7 py-3 text-sm font-bold tracking-wider transition-colors cursor-pointer"
+        >
+          回到首頁 <i className="fas fa-arrow-right text-xs" />
+        </button>
       </div>
     </div>
   );
@@ -220,9 +232,9 @@ export default function App() {
 
     switch (currentCategory) {
       case '首頁':
-        return <HomeAccordion openArticle={openArticle} />;
-      case '首頁2':
         return <HomeNewsGrid openArticle={openArticle} goToCategory={goToCategory} />;
+      case '首頁2':
+        return <HomeAccordion openArticle={openArticle} />;
       case '專欄':
         return <ColumnPage openArticle={openArticle} initialSubCategory={currentSubCategory} />;
       case '影響力聯盟':
@@ -256,7 +268,6 @@ export default function App() {
 
   return (
     <div className="font-sans relative">
-      <SplashAd linkUrl="https://www.ct.org.tw" />
       <Header
         user={user}
         goToCategory={goToCategory}

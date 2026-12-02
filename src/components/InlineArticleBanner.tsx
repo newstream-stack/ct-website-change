@@ -5,17 +5,39 @@ interface Props { ad: AdItem; className?: string; }
 
 export default function InlineArticleBanner({ ad, className = 'my-10 md:my-14' }: Props) {
   return (
-    <a href={getSafeExternalUrl(ad.link)} target="_blank" rel="noopener noreferrer" className={`w-full border border-theme-text/10 py-6 md:py-10 flex flex-col md:flex-row items-center justify-between bg-theme-text/5 hover:bg-theme-text/10 relative group cursor-pointer transition-colors duration-500 gap-6 px-6 md:px-10 ${className}`}>
-      <span className="absolute top-2 right-3 md:top-3 md:right-4 text-[9px] md:text-[10px] tracking-widest border border-theme-text/20 text-theme-text/50 px-2 py-0.5 group-hover:text-theme-text/90 transition-colors">贊助</span>
-      
-      <div className="flex-1 w-full flex flex-col justify-center mt-6 md:mt-0">
-        <span className="text-[10px] font-display uppercase tracking-widest text-brand-red mb-2">{ad.sponsor}</span>
-        <p className="font-serif font-black text-xl md:text-3xl text-theme-text group-hover:text-brand-red transition-colors leading-snug">{ad.title}</p>
-        <p className="mt-2 md:mt-3 text-sm md:text-base text-theme-text/70">{ad.description}</p>
+    <a
+      href={getSafeExternalUrl(ad.link)}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`group grid grid-cols-1 md:grid-cols-12 overflow-hidden rounded-3xl bg-[#181715] text-white cursor-pointer transition-colors ${className}`}
+    >
+      <div className="md:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-5">
+        <div>
+          <span className="inline-block rounded-full bg-brand-red/20 text-brand-red px-3 py-1 font-display text-[10px] font-bold uppercase tracking-[0.22em] mb-3">
+            {ad.sponsor}
+          </span>
+          <h3 className="font-serif font-black text-xl md:text-2xl text-white group-hover:text-brand-gold transition-colors leading-snug">
+            {ad.title}
+          </h3>
+          <div className="mt-2.5 text-sm text-white/65 leading-relaxed line-clamp-2 md:line-clamp-3">
+            {ad.description}
+          </div>
+        </div>
+        <div>
+          <span className="inline-flex items-center gap-2 rounded-full bg-white text-theme-text group-hover:bg-brand-red group-hover:text-white font-sans text-xs font-bold tracking-wider px-5 py-2 transition-colors">
+            立即了解 <i className="fas fa-arrow-right text-[10px]" />
+          </span>
+        </div>
       </div>
 
-      <div className="w-[320px] h-[180px] md:h-[200px] mx-auto md:mx-0 relative overflow-hidden bg-theme-text/10 shrink-0 border border-theme-text/5 rounded-sm">
-        <img src={ad.imageUrl} alt={ad.title} loading="lazy" decoding="async" className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-all duration-700" />
+      <div className="md:col-span-5 relative aspect-[16/10] md:aspect-auto md:min-h-[210px] overflow-hidden bg-white/5">
+        <img
+          src={ad.imageUrl}
+          alt={ad.title}
+          loading="lazy"
+          decoding="async"
+          className="w-full h-full object-cover transition-opacity duration-500 group-hover:opacity-90"
+        />
       </div>
     </a>
   );

@@ -59,75 +59,79 @@ export default function ProductDetail({ productId, onBack, onAddToCart, onSelect
   };
 
   return (
-    <div className="w-full min-h-[100dvh] pt-[140px] md:pt-32 pb-24 bg-theme-bg text-theme-text">
-      <div className="px-6 md:px-12 lg:px-20">
+    <div className="w-full min-h-[100dvh] pt-[150px] md:pt-40 pb-24 bg-theme-bg text-theme-text">
+      <div className="max-w-[90rem] mx-auto px-5 sm:px-6 md:px-12 lg:px-20">
 
         {/* Back Button */}
         <button
+          type="button"
           onClick={onBack}
           aria-label="返回好物畫廊"
-          className="group mt-6 md:mt-8 mb-8 flex items-center gap-3 text-sm font-bold uppercase tracking-widest text-theme-text/60 hover:text-brand-red transition-colors"
+          className="group mb-8 inline-flex items-center gap-2.5 rounded-full bg-[#F4F0EA] hover:bg-[#ECE6DC] px-4 py-2 text-xs font-bold tracking-wider text-theme-text/75 hover:text-brand-red transition-colors cursor-pointer"
         >
-          <div className="w-8 h-8 rounded-full border border-theme-text/20 flex items-center justify-center group-hover:border-brand-red transition-all">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4  group-hover:-translate-x-0.5 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-            </svg>
-          </div>
+          <i className="fas fa-arrow-left text-[10px]" />
           返回好物畫廊
         </button>
 
         {/* Two Column Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-12">
-          
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12">
+
           {/* Left Column: Image Gallery */}
-          <div className="lg:col-span-7 flex flex-col gap-6">
-            
+          <div className="lg:col-span-7 flex flex-col gap-5">
+
             {/* Main Image View */}
-            <div className="w-full aspect-[4/3] md:aspect-[3/2] lg:aspect-[4/3] bg-theme-text/5 border border-theme-text/10 rounded-sm relative overflow-hidden group">
-              <img 
-                src={activeImage ?? product.imageUrl} 
-                alt={product.name} 
+            <div className="w-full aspect-[4/3] md:aspect-[3/2] lg:aspect-[4/3] bg-[#F4F0EA] rounded-3xl relative overflow-hidden">
+              <img
+                src={activeImage ?? product.imageUrl}
+                alt={product.name}
                 decoding="async"
                 fetchPriority="high"
-                className="w-full h-full object-cover transition-all duration-700"
+                className="w-full h-full object-cover"
               />
-              <div className="absolute top-6 left-6 font-display text-2xl font-black text-theme-text/30 bg-theme-bg/60 px-3 py-1 rounded-sm border border-theme-text/10">
+              <span className="absolute top-4 left-4 rounded-full bg-theme-bg/90 text-theme-text/70 font-display text-xs font-bold tracking-[0.2em] px-3.5 py-1">
                 0{product.id}
-              </div>
+              </span>
             </div>
 
             {/* Thumbnail Selection */}
             {product.gallery && product.gallery.length > 1 && (
-              <div className="flex gap-4 overflow-x-auto hide-scrollbar pb-2">
-                {product.gallery.map((imgUrl, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => setActiveImage(imgUrl)}
-                    aria-label={`查看商品圖片 ${idx + 1}`}
-                    className={`w-20 md:w-28 aspect-[4/3] flex-shrink-0 border-2 rounded-sm overflow-hidden transition-all duration-300 ${
-                      (activeImage ?? product.imageUrl) === imgUrl 
-                        ? 'border-brand-red scale-95' 
-                        : 'border-theme-text/10 hover:border-theme-text/40 opacity-70 hover:opacity-100'
-                    }`}
-                  >
-                    <img src={imgUrl} alt={`Thumbnail ${idx + 1}`} loading="lazy" decoding="async" className="w-full h-full object-cover" />
-                  </button>
-                ))}
+              <div className="flex gap-3.5 overflow-x-auto hide-scrollbar pb-1">
+                {product.gallery.map((imgUrl, idx) => {
+                  const isActive = (activeImage ?? product.imageUrl) === imgUrl;
+                  return (
+                    <button
+                      type="button"
+                      key={idx}
+                      onClick={() => setActiveImage(imgUrl)}
+                      aria-label={`查看商品圖片 ${idx + 1}`}
+                      className={`w-20 md:w-28 aspect-[4/3] shrink-0 rounded-2xl overflow-hidden transition-all cursor-pointer ${
+                        isActive
+                          ? 'ring-2 ring-brand-red opacity-100'
+                          : 'opacity-65 hover:opacity-100'
+                      }`}
+                    >
+                      <img src={imgUrl} alt={`Thumbnail ${idx + 1}`} loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
 
           {/* Right Column: Product Config & Purchase */}
           <div className="lg:col-span-5 flex flex-col">
-            
+
             {/* Product Meta */}
-            <span className="font-display text-brand-red text-xs md:text-sm tracking-[0.4em] uppercase mb-3 block font-bold">
-              {product.englishName}
-            </span>
-            <h1 className="text-3xl md:text-4xl font-serif font-black leading-tight mb-4 text-theme-text">
+            <div className="flex items-center gap-2 mb-2.5">
+              <span className="w-2 h-2 rounded-full bg-brand-red" />
+              <span className="font-display text-brand-red text-[11px] md:text-xs tracking-[0.26em] uppercase font-bold">
+                {product.englishName}
+              </span>
+            </div>
+            <h1 className="text-3xl md:text-4xl font-serif font-black leading-tight mb-5 text-theme-text">
               {product.name}
             </h1>
-            
+
             {/* Price */}
             <div className="mb-6 pb-6 border-b border-theme-text/10">
               <div className="flex items-baseline gap-3 flex-wrap">
@@ -139,19 +143,19 @@ export default function ProductDetail({ productId, onBack, onAddToCart, onSelect
                     NT$ {product.originalPrice!.toLocaleString()}
                   </span>
                 )}
-                <span className="text-xs text-theme-text/40 tracking-wider">含稅與基本配送費</span>
+                <span className="text-xs text-theme-text/45 tracking-wider">含稅與基本配送費</span>
               </div>
               <div className="mt-3">
                 {isSoldOut ? (
-                  <span className="inline-block text-xs font-bold uppercase tracking-widest text-white bg-theme-text/60 px-3 py-1 rounded-sm">
+                  <span className="inline-block rounded-full text-xs font-bold tracking-wider text-white bg-[#181715] px-3.5 py-1">
                     已售完
                   </span>
                 ) : isLowStock ? (
-                  <span className="inline-block text-xs font-bold uppercase tracking-widest text-brand-red bg-brand-red/10 px-3 py-1 rounded-sm">
+                  <span className="inline-block rounded-full text-xs font-bold tracking-wider text-brand-red bg-brand-red/10 px-3.5 py-1">
                     僅剩 {product.stock} 件，售完為止
                   </span>
                 ) : (
-                  <span className="inline-block text-xs font-medium text-theme-text/50">
+                  <span className="inline-block rounded-full text-xs font-medium text-theme-text/65 bg-[#F4F0EA] px-3.5 py-1">
                     庫存 {product.stock} 件
                   </span>
                 )}
@@ -159,38 +163,36 @@ export default function ProductDetail({ productId, onBack, onAddToCart, onSelect
             </div>
 
             {/* Description */}
-            <p className="text-theme-text/80 font-light text-base leading-relaxed mb-8">
+            <p className="text-theme-text/80 text-base leading-relaxed mb-7">
               {product.description}
             </p>
 
-            {/* Backstory Accordion */}
-            <div className="mb-8 border border-theme-text/10 bg-theme-text/5 rounded-sm p-5">
+            {/* Backstory Panel */}
+            <div className="mb-7 rounded-2xl bg-[#F4F0EA] p-5 sm:p-6">
               <h3 className="font-bold text-sm text-theme-text mb-2 flex items-center gap-2">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-brand-red" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                </svg>
+                <i className="fas fa-book-open text-brand-gold text-xs" />
                 好物故事
               </h3>
-              <p className="text-xs text-theme-text/70 leading-relaxed font-light">
+              <p className="text-xs sm:text-sm text-theme-text/70 leading-relaxed">
                 {product.details}
               </p>
             </div>
 
             {/* Product Info Table */}
-            <div className="space-y-3 mb-6">
-              <label className="text-sm font-bold text-theme-text/80 block">商品資訊</label>
-              <div className="bg-theme-text/[0.02] border border-theme-text/10 rounded-sm divide-y divide-theme-text/10 text-sm">
+            <div className="space-y-3 mb-7">
+              <span className="text-sm font-bold text-theme-text/80 block">商品資訊</span>
+              <div className="rounded-2xl bg-[#F4F0EA] divide-y divide-theme-text/10 text-sm overflow-hidden">
                 {(product.infoTable ?? product.specs.map((spec) => {
                   const [label, ...rest] = spec.split('：');
                   return { label, value: rest.join('：') || label };
                 })).map((row, i) => (
-                  <div key={i} className="flex gap-4 px-4 py-3">
-                    <span className="w-20 md:w-24 flex-shrink-0 font-bold text-theme-text/60">{row.label}</span>
-                    <span className="text-theme-text/80">{row.value}</span>
+                  <div key={i} className="flex gap-4 px-5 py-3">
+                    <span className="w-20 md:w-24 shrink-0 font-bold text-theme-text/55">{row.label}</span>
+                    <span className="text-theme-text/85">{row.value}</span>
                   </div>
                 ))}
               </div>
-              <p className="text-xs text-theme-text/50 leading-relaxed">
+              <p className="text-xs text-theme-text/50 leading-relaxed pt-1">
                 <span className="font-bold text-theme-text/70">團購洽詢：</span>
                 {BULK_ORDER_CONTACT.phone}／{BULK_ORDER_CONTACT.email}
                 <br />
@@ -201,21 +203,21 @@ export default function ProductDetail({ productId, onBack, onAddToCart, onSelect
 
             {/* Variant Selector */}
             {needsVariant && (
-              <div className="space-y-3 mb-6">
-                <label className="text-sm font-bold text-theme-text/80 block">
+              <div className="space-y-3 mb-7">
+                <span className="text-sm font-bold text-theme-text/80 block">
                   選擇規格{!selectedVariant && <span className="text-brand-red font-normal ml-1">（請選擇）</span>}
-                </label>
-                <div className="flex flex-wrap gap-3">
+                </span>
+                <div className="flex flex-wrap gap-2.5">
                   {product.variants!.map((variant) => (
                     <button
                       key={variant}
                       type="button"
                       onClick={() => setSelectedVariant(variant)}
                       aria-pressed={selectedVariant === variant}
-                      className={`px-4 py-2 text-sm rounded-sm border transition-all ${
+                      className={`px-5 py-2 text-sm rounded-full font-bold transition-colors cursor-pointer ${
                         selectedVariant === variant
-                          ? 'border-brand-red bg-brand-red/10 text-brand-red font-bold'
-                          : 'border-theme-text/20 text-theme-text/70 hover:border-theme-text/50'
+                          ? 'bg-brand-red text-white'
+                          : 'bg-[#F4F0EA] text-theme-text/75 hover:bg-[#ECE6DC] hover:text-theme-text'
                       }`}
                     >
                       {variant}
@@ -226,82 +228,78 @@ export default function ProductDetail({ productId, onBack, onAddToCart, onSelect
             )}
 
             {/* Quantity Selector */}
-            <div className="flex items-center gap-6 mb-8 pt-4 border-t border-theme-text/10">
+            <div className="flex items-center gap-5 mb-7 pt-5 border-t border-theme-text/10">
               <span className="text-sm font-bold text-theme-text/80">購買數量</span>
-              <div className="flex items-center border border-theme-text/20 bg-theme-text/5 rounded-sm overflow-hidden h-11">
-                <button 
+              <div className="inline-flex items-center rounded-full bg-[#F4F0EA] p-1 h-11">
+                <button
+                  type="button"
                   onClick={() => setQuantity(prev => Math.max(1, prev - 1))}
                   aria-label="減少購買數量"
-                  className="w-10 h-full flex items-center justify-center text-theme-text/60 hover:bg-theme-text/10 transition-colors"
+                  className="w-9 h-9 rounded-full flex items-center justify-center text-theme-text/70 hover:bg-theme-bg hover:text-theme-text transition-colors cursor-pointer"
                 >
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
-                  </svg>
+                  <i className="fas fa-minus text-xs" />
                 </button>
                 <span className="w-12 text-center font-display font-bold text-base">{quantity}</span>
                 <button
+                  type="button"
                   onClick={() => setQuantity(prev => Math.min(product.stock, prev + 1))}
                   disabled={quantity >= product.stock}
                   aria-label="增加購買數量"
-                  className="w-10 h-full flex items-center justify-center text-theme-text/60 hover:bg-theme-text/10 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                  className="w-9 h-9 rounded-full flex items-center justify-center text-theme-text/70 hover:bg-theme-bg hover:text-theme-text transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                 >
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                  </svg>
+                  <i className="fas fa-plus text-xs" />
                 </button>
               </div>
             </div>
 
             {/* Action Buttons */}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-3.5">
               <button
+                type="button"
                 onClick={handleAddToCart}
                 disabled={addedSuccess || !canPurchase}
-                className={`py-4 border font-display font-bold text-sm uppercase tracking-widest transition-all rounded-sm flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed ${
+                className={`py-3.5 px-4 font-display font-bold text-sm uppercase tracking-wider transition-colors rounded-full flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                   addedSuccess
-                    ? 'border-green-600 bg-green-600 text-white'
-                    : 'border-theme-text/30 bg-transparent text-theme-text hover:bg-theme-text/10'
+                    ? 'bg-brand-teal text-white'
+                    : 'bg-[#F4F0EA] text-theme-text hover:bg-[#ECE6DC]'
                 }`}
               >
                 {addedSuccess ? (
                   <>
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                    </svg>
+                    <i className="fas fa-check text-xs" />
                     已加入購物車
                   </>
                 ) : isSoldOut ? (
                   '已售完'
                 ) : (
                   <>
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-                    </svg>
+                    <i className="fas fa-shopping-bag text-xs" />
                     加入購物車
                   </>
                 )}
               </button>
 
               <button
+                type="button"
                 onClick={() => canPurchase && onAddToCart(product, quantity, selectedVariant ?? undefined)}
                 disabled={!canPurchase}
-                className="py-4 bg-theme-text text-theme-bg font-display font-black text-sm uppercase tracking-widest hover:bg-brand-red hover:text-white transition-all  rounded-sm disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none"
+                className="py-3.5 px-4 bg-[#181715] text-white font-display font-bold text-sm uppercase tracking-wider hover:bg-brand-red transition-colors rounded-full cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {isSoldOut ? '已售完' : '立即購買'}
               </button>
             </div>
 
-            <p className="text-center text-xs text-theme-text/40 mt-4">付款將導向金流託管頁面，本站不接收或儲存完整卡號與安全碼。</p>
+            <p className="text-center text-xs text-theme-text/45 mt-4">
+              付款將導向金流託管頁面，本站不接收或儲存完整卡號與安全碼。
+            </p>
 
             {/* Return / Exchange Policy */}
-            <div className="mt-6 border border-theme-text/10 bg-theme-text/[0.02] rounded-sm p-5">
+            <div className="mt-6 rounded-2xl bg-[#F4F0EA] p-5 sm:p-6">
               <h3 className="font-bold text-sm text-theme-text mb-2 flex items-center gap-2">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-brand-red" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
-                </svg>
+                <i className="fas fa-undo text-brand-teal text-xs" />
                 退換貨資訊
               </h3>
-              <p className="text-xs text-theme-text/70 leading-relaxed font-light">
+              <p className="text-xs text-theme-text/70 leading-relaxed">
                 {RETURN_POLICY}
               </p>
             </div>
@@ -315,32 +313,32 @@ export default function ProductDetail({ productId, onBack, onAddToCart, onSelect
           <div className="mt-20 pt-16 border-t border-theme-text/10 max-w-2xl mx-auto text-center">
             <div className="space-y-8">
               {product.story.paragraphs.map((paragraph, i) => (
-                <p key={i} className="text-theme-text/80 font-light leading-loose whitespace-pre-line">
+                <p key={i} className="text-theme-text/80 leading-loose whitespace-pre-line">
                   {paragraph}
                 </p>
               ))}
             </div>
 
             <div className="flex items-center gap-4 my-10">
-              <span className="flex-1 h-px bg-theme-text/15" />
-              <span className="text-brand-red text-sm">✝</span>
-              <span className="flex-1 h-px bg-theme-text/15" />
+              <span className="flex-1 h-px bg-theme-text/12" />
+              <span className="text-brand-gold text-sm">✝</span>
+              <span className="flex-1 h-px bg-theme-text/12" />
             </div>
 
             {product.story.highlight && (
-              <p className="text-brand-red font-bold leading-relaxed mb-10">
+              <p className="rounded-2xl bg-[#F4F0EA] px-6 py-5 text-brand-red font-serif font-bold leading-relaxed mb-10">
                 {product.story.highlight}
               </p>
             )}
 
             <div className="flex items-center gap-4 mb-12">
-              <span className="flex-1 h-px bg-theme-text/15" />
-              <span className="text-brand-red text-sm">✝</span>
-              <span className="flex-1 h-px bg-theme-text/15" />
+              <span className="flex-1 h-px bg-theme-text/12" />
+              <span className="text-brand-gold text-sm">✝</span>
+              <span className="flex-1 h-px bg-theme-text/12" />
             </div>
 
             {product.story.image && (
-              <div className="aspect-[832/470] rounded-sm overflow-hidden border border-theme-text/10">
+              <div className="aspect-[832/470] rounded-3xl overflow-hidden bg-[#F4F0EA]">
                 <img
                   src={product.story.image}
                   alt={product.name}
@@ -356,24 +354,32 @@ export default function ProductDetail({ productId, onBack, onAddToCart, onSelect
         {/* Related Products */}
         {relatedProducts.length > 0 && (
           <div className="mt-20 pt-12 border-t border-theme-text/10">
-            <h2 className="text-2xl md:text-3xl font-serif font-black text-theme-text mb-8">
-              你可能也喜歡
-            </h2>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8">
+            <div className="mb-8">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="w-2 h-2 rounded-full bg-brand-gold" />
+                <span className="font-display text-[11px] font-bold uppercase tracking-[0.26em] text-brand-gold">
+                  More To Explore
+                </span>
+              </div>
+              <h2 className="text-2xl md:text-3xl font-serif font-black text-theme-text">
+                你可能也喜歡
+              </h2>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-5 md:gap-7">
               {relatedProducts.map((related) => (
                 <button
                   key={related.id}
                   type="button"
                   onClick={() => onSelectProduct(related.id)}
-                  className="group text-left"
+                  className="group text-left cursor-pointer"
                 >
-                  <div className="w-full aspect-[3/4] bg-theme-text/5 border border-theme-text/10 rounded-sm overflow-hidden mb-3">
+                  <div className="w-full aspect-[3/4] bg-[#F4F0EA] rounded-2xl overflow-hidden mb-3">
                     <img
                       src={related.imageUrl}
                       alt={related.name}
                       loading="lazy"
                       decoding="async"
-                      className="w-full h-full object-cover transition-all duration-700"
+                      className="w-full h-full object-cover transition-opacity duration-500 group-hover:opacity-90"
                     />
                   </div>
                   <h3 className="font-serif font-bold text-sm md:text-base text-theme-text group-hover:text-brand-red transition-colors">

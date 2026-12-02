@@ -1,11 +1,12 @@
 import { useState, useLayoutEffect, useMemo, useRef, MouseEvent, TouchEvent, KeyboardEvent } from 'react';
 import { getNewsByCategory } from '../api/news';
-import { getFeaturedVideos, getAccordionAd, FeaturedVideo, FeaturedAd } from '../api/home';
+import { getEditorPicks, getFeaturedVideos, getAccordionAd, FeaturedVideo, FeaturedAd } from '../api/home';
 import { NewsItem } from '../types';
 import { useYouTubePlayer } from '../hooks/useYouTubePlayer';
 import { useAsyncData } from '../hooks/useAsyncData';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import AsyncPageState from '../components/AsyncPageState';
+import DailyGreetingBar from '../components/DailyGreetingBar';
 import { getSafeExternalUrl } from '../utils/navigation';
 import { buildUnsplashSrcSet } from '../utils/responsiveImage';
 
@@ -19,6 +20,7 @@ type PanelType = 'news' | 'video' | 'ad';
 
 interface NewsPanel {
   type: 'news';
+  label: string;
   group: NewsItem[];
   displayIndex: number;
 }
@@ -40,16 +42,26 @@ type AccordionPanel = NewsPanel | VideoPanel | AdPanel;
 
 const NEWS_GROUP_SIZE = 3;
 
-// Fixed panel order: 01-最新文章 02-基督教論壇報 03-專欄 04-人物見證 影片專區 AD 05-生活情報
-const HOME_ACCORDION_CATEGORIES = ['最新文章', '基督教論壇報', '專欄', '人物見證', '生活情報'];
+// Fixed panel order: 01-最新文章 02-編輯精選 03-專欄 04-人物見證 影片專區 AD 05-生活情報
+const HOME_ACCORDION_SLOTS = [
+  { label: '最新文章', source: 'category' as const },
+  { label: '編輯精選', source: 'editor-picks' as const },
+  { label: '專欄', source: 'category' as const },
+  { label: '人物見證', source: 'category' as const },
+  { label: '生活情報', source: 'category' as const },
+];
 const VIDEO_AD_AFTER_INDEX = 3; // insert 影片專區 + AD right after 04-人物見證
 
-function buildPanels(newsByCategory: NewsItem[][], videos: FeaturedVideo[], accordionAd?: FeaturedAd): AccordionPanel[] {
+function buildPanels(
+  newsSlots: Array<{ label: string; group: NewsItem[] }>,
+  videos: FeaturedVideo[],
+  accordionAd?: FeaturedAd,
+): AccordionPanel[] {
   const panels: AccordionPanel[] = [];
 
-  newsByCategory.forEach((group, i) => {
+  newsSlots.forEach(({ label, group }, i) => {
     if (group.length === 0) return;
-    panels.push({ type: 'news', group, displayIndex: i });
+    panels.push({ type: 'news', label, group, displayIndex: i });
 
     if (i === VIDEO_AD_AFTER_INDEX) {
       if (videos.length > 0) panels.push({ type: 'video', id: 'video-feature', videos });
@@ -85,19 +97,31 @@ export default function HomeAccordion({ openArticle }: HomeAccordionProps) {
   const pinnedHeightRef = useRef(pinnedHeight);
 
   const { data, error, isLoading, reload } = useAsyncData(
-    'home-content',
+    'home-content-v2',
     async (signal) => {
-      const [newsByCategory, videos, accordionAd] = await Promise.all([
-        Promise.all(HOME_ACCORDION_CATEGORIES.map((cat) => getNewsByCategory(cat, { signal }))),
+      const [newsBySlot, videos, accordionAd] = await Promise.all([
+        Promise.all(
+          HOME_ACCORDION_SLOTS.map(async (slot) => ({
+            label: slot.label,
+            group:
+              slot.source === 'editor-picks'
+                ? await getEditorPicks({ signal }).catch(() => [])
+                : await getNewsByCategory(slot.label, { signal }),
+          })),
+        ),
         getFeaturedVideos({ signal }).catch(() => []),
         getAccordionAd({ signal }).catch(() => undefined),
       ]);
-      return { newsByCategory: newsByCategory.map((group) => group.slice(0, NEWS_GROUP_SIZE)), videos, accordionAd };
+      return {
+        newsSlots: newsBySlot.map((slot) => ({ ...slot, group: slot.group.slice(0, NEWS_GROUP_SIZE) })),
+        videos,
+        accordionAd,
+      };
     },
     null,
   );
   const panels = useMemo<AccordionPanel[]>(
-    () => (data ? buildPanels(data.newsByCategory, data.videos, data.accordionAd) : []),
+    () => (data ? buildPanels(data.newsSlots, data.videos, data.accordionAd) : []),
     [data],
   );
 
@@ -178,7 +202,7 @@ export default function HomeAccordion({ openArticle }: HomeAccordionProps) {
 
   if (isLoading) return <AsyncPageState />;
   if (error) return <AsyncPageState error={error} onRetry={reload} />;
-  if (data && data.newsByCategory.every((group) => group.length === 0)) {
+  if (data && data.newsSlots.every((slot) => slot.group.length === 0)) {
     return <div className="min-h-[100dvh] pt-[190px] flex items-center justify-center bg-theme-bg text-theme-text text-sm text-theme-text/55">目前沒有可顯示的文章</div>;
   }
 
@@ -260,9 +284,11 @@ export default function HomeAccordion({ openArticle }: HomeAccordionProps) {
 
   // ── Render ──────────────────────────────────────────────────────────────────
   return (
-    <div
-      ref={containerRef}
-      className="accordion-container relative md:pt-0"
+    <>
+      <DailyGreetingBar variant="floating-pill" topOffset={headerHeight} />
+      <div
+        ref={containerRef}
+        className="accordion-container relative md:pt-0"
       onMouseEnter={() => setIsCarouselPaused(true)}
       onMouseLeave={() => setIsCarouselPaused(false)}
       style={{
@@ -298,7 +324,7 @@ export default function HomeAccordion({ openArticle }: HomeAccordionProps) {
               />
               <div
                 className={`absolute inset-0 transition-all duration-500 z-10 pointer-events-none ${
-                  isMobileLayout ? 'accordion-vignette' : index === activeIndex ? '' : 'bg-black/50 sm:bg-black/35 md:bg-black/25'
+                  isMobileLayout || index === activeIndex ? 'accordion-vignette' : 'bg-black/50 sm:bg-black/35 md:bg-black/25'
                 }`}
               />
               {/* Collapsed */}
@@ -307,29 +333,35 @@ export default function HomeAccordion({ openArticle }: HomeAccordionProps) {
                 style={{ bottom: 'auto', height: pinnedHeight }}
               >
                 <div className="md:h-11 md:flex md:items-center md:justify-center">
-                  <span className="font-display text-xl md:text-[2rem] font-bold text-white tracking-tight drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]">AD</span>
+                  <span className="font-display text-xl md:text-[2rem] font-bold text-white tracking-tight drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]">★</span>
                 </div>
                 <div className="hidden md:block w-5 h-px bg-brand-red/80 mx-auto" />
                 <div className="md:h-24 md:flex md:items-center md:justify-center">
-                  <span className="tracking-[0.25em] text-[10px] md:text-xs md:[writing-mode:vertical-rl] text-brand-red font-bold drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">贊助</span>
+                  <span className="tracking-[0.25em] text-[10px] md:text-xs md:[writing-mode:vertical-rl] text-brand-red font-bold drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">焦點</span>
                 </div>
               </div>
               {/* Expanded */}
               <div className="content-expanded absolute inset-0 flex flex-col justify-end px-5 pb-4 pt-0 md:px-10 md:pb-20 lg:px-14 lg:pb-24 z-20">
                 <div className="max-w-xl">
-                  <div className="flex items-center gap-3 mb-3 md:mb-5">
-                    <span className="bg-brand-red text-white font-bold text-[10px] tracking-[0.2em] px-2.5 py-1">贊助</span>
-                    <span className="font-display text-[10px] text-white/60 tracking-[0.2em] uppercase">{ad.sponsor}</span>
+                  <div className="flex items-center gap-2.5 mb-3 md:mb-5">
+                    <span className="rounded-full bg-brand-red text-white font-bold text-[10px] tracking-[0.2em] px-3 py-1">{ad.sponsor}</span>
                   </div>
-                  <h2 className="text-2xl sm:text-3xl md:text-5xl lg:text-[3.2rem] font-serif font-black text-white leading-[1.2] tracking-tight mb-2 md:mb-4 line-clamp-3 drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]">
+                  <h2 className="text-2xl sm:text-3xl md:text-5xl lg:text-[3.2rem] font-serif font-black text-white leading-[1.2] tracking-tight mb-2 md:mb-4 line-clamp-3 drop-shadow-[0_2px_8px_rgba(0,0,0,0.65)]">
                     {ad.title}
                   </h2>
-                  <p className="text-white/90 font-light text-xs sm:text-sm md:text-base leading-relaxed line-clamp-2 md:line-clamp-3 max-w-md mb-4 md:mb-8 drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)]">
+                  <p className="text-white/85 font-light text-xs sm:text-sm md:text-base leading-relaxed line-clamp-2 md:line-clamp-3 max-w-md mb-5 md:mb-8">
                     {ad.description}
                   </p>
-                  <a href={getSafeExternalUrl(ad.link)} target="_blank" rel="noopener noreferrer" className="group/cta inline-flex items-center gap-3 font-display font-bold uppercase tracking-[0.25em] text-[11px] md:text-xs text-white">
-                    <span className="border-b border-white/40 group-hover/cta:border-brand-red group-hover/cta:text-brand-red pb-0.5 transition-colors">Learn More</span>
-                    <i className="fas fa-arrow-right text-[10px] group-hover/cta:translate-x-1.5 transition-transform" />
+                  <a
+                    href={getSafeExternalUrl(ad.link)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    onTouchEnd={(e) => e.stopPropagation()}
+                    className="group/cta inline-flex items-center gap-2.5 rounded-full bg-white text-theme-text hover:bg-brand-red hover:text-white px-5 py-2.5 font-sans font-bold tracking-wider text-xs transition-colors"
+                  >
+                    <span>探索詳情</span>
+                    <i className="fas fa-arrow-right text-[10px] group-hover/cta:translate-x-1 transition-transform" />
                   </a>
                 </div>
               </div>
@@ -425,17 +457,17 @@ export default function HomeAccordion({ openArticle }: HomeAccordionProps) {
                         onClick={(e) => { e.stopPropagation(); setVideoCarouselIndex((p) => (p - 1 + videoCount) % videoCount); }}
                         onTouchEnd={(e) => { if (e.cancelable) e.preventDefault(); e.stopPropagation(); setVideoCarouselIndex((p) => (p - 1 + videoCount) % videoCount); }}
                         aria-label="上一部影片"
-                        className="w-6 h-6 rounded-full border border-white/20 flex items-center justify-center text-white/60 hover:text-white hover:bg-brand-red transition-all"
+                        className="w-8 h-8 rounded-full border border-white/25 flex items-center justify-center text-white/75 hover:text-white hover:bg-brand-red transition-all"
                       >
-                        <i className="fas fa-angle-left text-[8px]" />
+                        <i className="fas fa-angle-left text-xs" />
                       </button>
                       <button
                         onClick={(e) => { e.stopPropagation(); setVideoCarouselIndex((p) => (p + 1) % videoCount); }}
                         onTouchEnd={(e) => { if (e.cancelable) e.preventDefault(); e.stopPropagation(); setVideoCarouselIndex((p) => (p + 1) % videoCount); }}
                         aria-label="下一部影片"
-                        className="w-6 h-6 rounded-full border border-white/20 flex items-center justify-center text-white/60 hover:text-white hover:bg-brand-red transition-all"
+                        className="w-8 h-8 rounded-full border border-white/25 flex items-center justify-center text-white/75 hover:text-white hover:bg-brand-red transition-all"
                       >
-                        <i className="fas fa-angle-right text-[8px]" />
+                        <i className="fas fa-angle-right text-xs" />
                       </button>
                     </div>
                   </div>
@@ -462,7 +494,7 @@ export default function HomeAccordion({ openArticle }: HomeAccordionProps) {
         }
 
         // ── News panel ────────────────────────────────────────────────────────
-        const { group, displayIndex } = panel;
+        const { label, group, displayIndex } = panel;
         const itemIndex = (carouselIndices[index] ?? 0) % group.length;
         const news = group[itemIndex];
         return (
@@ -470,7 +502,7 @@ export default function HomeAccordion({ openArticle }: HomeAccordionProps) {
             key={`news-${index}`}
             className={`accordion-panel group ${index === activeIndex ? 'active' : ''}`}
             onClick={(e) => handlePanelClick(e, index, 'news', news.id)}
-            {...panelA11yProps(index, `${news.category}：${news.title}`, () => openArticle(news.id))}
+            {...panelA11yProps(index, `${label}：${news.title}`, () => openArticle(news.id))}
             onTouchStart={(e) => {
               touchStartX.current = e.touches[0].clientX;
               touchStartY.current = e.touches[0].clientY;
@@ -517,7 +549,7 @@ export default function HomeAccordion({ openArticle }: HomeAccordionProps) {
 
             <div
               className={`absolute inset-0 transition-all duration-500 z-10 pointer-events-none ${
-                isMobileLayout ? 'accordion-vignette' : index === activeIndex ? '' : 'bg-black/60 sm:bg-black/45 md:bg-black/35'
+                isMobileLayout || index === activeIndex ? 'accordion-vignette' : 'bg-black/50 sm:bg-black/35 md:bg-black/25'
               }`}
             />
 
@@ -534,24 +566,26 @@ export default function HomeAccordion({ openArticle }: HomeAccordionProps) {
               <div className="hidden md:block w-5 h-px bg-white/30 mx-auto" />
               <div className="md:h-24 md:flex md:items-center md:justify-center">
                 <span className="font-display tracking-[0.25em] uppercase text-[10px] md:text-xs md:[writing-mode:vertical-rl] text-white/80 font-bold drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
-                  {news.category}
+                  {label}
                 </span>
               </div>
             </div>
 
             {/* Expanded */}
-            <div className="content-expanded absolute inset-0 flex flex-col justify-end px-5 pb-4 pt-0 md:px-10 md:pb-20 lg:px-14 lg:pb-24 z-20">
+            <div className="content-expanded absolute inset-0 flex flex-col justify-end px-5 pb-6 pt-0 md:px-10 md:pb-20 lg:px-14 lg:pb-24 z-20">
               <div className="max-w-xl w-full">
-                <div className="inline-flex w-fit items-center gap-3 rounded-sm border border-white/15 bg-black/45 px-2.5 py-2 shadow-lg backdrop-blur-sm mb-3 md:mb-4">
-                  <span className="bg-brand-red text-white font-display font-bold text-[10px] tracking-[0.16em] uppercase px-2.5 py-1 whitespace-nowrap shrink-0 shadow-sm">
-                    {news.category}
+                <div className="inline-flex w-fit items-center gap-3 rounded-full border border-white/15 bg-black/45 px-2.5 py-1.5 backdrop-blur-md mb-4">
+                  <span className="rounded-full bg-brand-red text-white font-sans font-bold text-[10px] tracking-[0.14em] px-3 py-1 whitespace-nowrap shrink-0">
+                    {label}
                   </span>
-                  <span className="font-display text-[11px] font-bold text-white tracking-[0.16em] uppercase whitespace-nowrap shrink-0">
-                    <span className="text-white/60 mr-1">文章</span>
-                    0{itemIndex + 1}<span className="text-white/55 mx-1">/</span>0{group.length}
+                  <span className="font-display text-[11px] font-bold text-white/90 tracking-[0.16em] uppercase whitespace-nowrap shrink-0">
+                    0{itemIndex + 1}<span className="text-white/45 mx-1">/</span>0{group.length}
                   </span>
                   {/* 手機沒有左右箭頭，用可點的圓點讓「這裡有三則」看得出來 */}
-                  <div className="flex md:hidden items-center gap-1.5 shrink-0">
+                  <div
+                    className="flex md:hidden items-center gap-1 shrink-0 pr-1"
+                    onTouchEnd={(e) => e.stopPropagation()}
+                  >
                     {group.map((item, i) => (
                       <button
                         key={item.id}
@@ -563,49 +597,61 @@ export default function HomeAccordion({ openArticle }: HomeAccordionProps) {
                           setIsCarouselPaused(true);
                           setCarouselIndices((prev) => ({ ...prev, [index]: i }));
                         }}
-                        className={`h-1.5 rounded-full transition-all ${i === itemIndex ? 'w-5 bg-brand-red' : 'w-1.5 bg-white/45'}`}
-                      />
+                        onTouchEnd={(e) => {
+                          if (e.cancelable) e.preventDefault();
+                          e.stopPropagation();
+                          setIsCarouselPaused(true);
+                          setCarouselIndices((prev) => ({ ...prev, [index]: i }));
+                        }}
+                        className="p-2 -m-1 flex items-center justify-center cursor-pointer"
+                      >
+                        <span className={`block h-1.5 rounded-full transition-all ${i === itemIndex ? 'w-5 bg-brand-red' : 'w-1.5 bg-white/50'}`} />
+                      </button>
                     ))}
                   </div>
                   <div className="hidden md:flex items-center gap-1.5 shrink-0">
                     <button
                       onClick={(e) => { e.stopPropagation(); stepCarousel(index, group.length, -1); }}
                       aria-label="上一篇文章"
-                      className="w-7 h-7 rounded-full border border-white/25 flex items-center justify-center text-white/60 hover:text-white hover:bg-brand-red hover:border-brand-red transition-all"
+                      className="w-7 h-7 rounded-full bg-white/10 flex items-center justify-center text-white/80 hover:text-white hover:bg-brand-red transition-colors cursor-pointer"
                     >
-                      <i className="fas fa-angle-left text-[8px]" />
+                      <i className="fas fa-angle-left text-[10px]" />
                     </button>
                     <button
                       onClick={(e) => { e.stopPropagation(); stepCarousel(index, group.length, 1); }}
                       aria-label="下一篇文章"
-                      className="w-7 h-7 rounded-full border border-white/25 flex items-center justify-center text-white/60 hover:text-white hover:bg-brand-red hover:border-brand-red transition-all"
+                      className="w-7 h-7 rounded-full bg-white/10 flex items-center justify-center text-white/80 hover:text-white hover:bg-brand-red transition-colors cursor-pointer"
                     >
-                      <i className="fas fa-angle-right text-[8px]" />
+                      <i className="fas fa-angle-right text-[10px]" />
                     </button>
                   </div>
                 </div>
 
-                <div className="min-h-[5.5rem] md:min-h-[10rem] lg:min-h-[12rem] mb-2 md:mb-4 overflow-hidden">
-                  <h2 className="text-2xl sm:text-3xl md:text-5xl lg:text-[3.2rem] font-serif font-black text-white leading-[1.2] tracking-tight line-clamp-3 drop-shadow-lg">
+                <div className="min-h-[5.5rem] md:min-h-[8.5rem] lg:min-h-[10rem] mb-2 md:mb-3 overflow-hidden">
+                  <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-[3rem] font-serif font-black text-white leading-[1.2] tracking-tight line-clamp-3 drop-shadow-[0_2px_10px_rgba(0,0,0,0.55)]">
                     {news.title}
                   </h2>
                 </div>
 
-                <div className="h-auto md:h-[4.5rem] max-w-xl mb-4 md:mb-8 overflow-visible md:overflow-hidden">
-                  <p className="border-l-2 border-brand-red bg-black/40 px-3 py-2 text-white/95 font-normal text-xs sm:text-sm md:text-base leading-relaxed line-clamp-none md:line-clamp-2 shadow-md backdrop-blur-[2px]">
+                <div className="h-10 md:h-12 max-w-xl mb-5 md:mb-7 overflow-hidden">
+                  <p className="text-white/85 font-normal text-xs sm:text-sm md:text-base leading-relaxed line-clamp-2">
                     {news.excerpt}
                   </p>
                 </div>
 
-                <button className="group/cta inline-flex items-center gap-3 font-display font-bold uppercase tracking-[0.25em] text-[11px] md:text-xs text-white">
-                  <span className="border-b border-white/40 group-hover/cta:border-brand-red group-hover/cta:text-brand-red pb-0.5 transition-colors">Read Story</span>
-                  <i className="fas fa-arrow-right text-[10px] group-hover/cta:translate-x-1.5 transition-transform" />
+                <button
+                  type="button"
+                  className="group/cta inline-flex items-center gap-2.5 rounded-full bg-white text-theme-text hover:bg-brand-red hover:text-white px-5 py-2.5 font-sans font-bold tracking-wider text-xs transition-colors cursor-pointer"
+                >
+                  <span>閱讀全文</span>
+                  <i className="fas fa-arrow-right text-[10px] group-hover/cta:translate-x-1 transition-transform" />
                 </button>
               </div>
             </div>
           </div>
         );
       })}
-    </div>
+      </div>
+    </>
   );
 }

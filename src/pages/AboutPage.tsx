@@ -146,79 +146,102 @@ const TIMELINE_ERAS = [
 
 export default function AboutPage() {
   return (
-    <div className="pt-[150px] md:pt-40 pb-32 bg-theme-bg text-theme-text min-h-screen">
-      <div className="max-w-4xl mx-auto px-5 md:px-10">
+    <div className="pt-[150px] md:pt-40 pb-28 md:pb-36 bg-theme-bg text-theme-text min-h-screen">
+      <div className="max-w-5xl mx-auto px-5 sm:px-6 md:px-10">
 
         {/* Hero header */}
-        <div className="mb-12 md:mb-20">
+        <div className="mb-12 md:mb-16">
+          <div className="flex items-center gap-2 mb-3">
+            <span className="w-2 h-2 rounded-full bg-brand-red" />
+            <span className="font-display text-[11px] font-bold uppercase tracking-[0.26em] text-brand-red">
+              Preach to the World
+            </span>
+          </div>
           <h1 className="font-serif text-4xl md:text-6xl font-black tracking-tight leading-tight mb-5">
             關於我們
           </h1>
-          <p className="font-display text-base md:text-lg tracking-[0.15em] text-theme-text/40 uppercase mb-8">
-            Preach to the World
-          </p>
-          <p className="text-theme-text/60 text-sm md:text-base leading-relaxed max-w-2xl border-l-2 border-brand-red pl-5">
+          <p className="text-theme-text/65 text-base md:text-lg leading-relaxed max-w-2xl">
             超過半世紀，從報紙到數位媒體全新改版，分享美好生活，把福音傳向全世界。
           </p>
         </div>
 
-        {/* Sections */}
-        <div className="flex flex-col gap-12 md:gap-20">
+        {/* Mission Sections */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6">
           {SECTIONS.map((s) => (
-            <div key={s.num} className="grid md:grid-cols-[80px_1fr] gap-4 md:gap-10 items-start">
-              <div className="flex md:flex-col items-center md:items-start gap-3 md:gap-1">
-                <span className="font-display text-4xl md:text-5xl font-bold text-brand-red/20 leading-none select-none">
-                  {s.num}
-                </span>
-                <div className="h-px md:h-12 w-8 md:w-px bg-brand-red/30 self-center md:self-auto mt-1 md:mt-2" />
-              </div>
-              <div>
-                <h2 className="font-serif text-xl md:text-2xl font-bold tracking-wider mb-4 leading-snug">
-                  {s.title}
-                </h2>
-                <p className="text-theme-text/65 text-sm md:text-base leading-loose">
-                  {s.body}
-                </p>
-              </div>
-            </div>
+            <article
+              key={s.num}
+              className="rounded-3xl bg-[#F4F0EA] p-7 sm:p-8 md:p-9 flex flex-col"
+            >
+              <span className="inline-flex w-fit items-center rounded-full bg-brand-red/10 text-brand-red font-display text-xs font-bold tracking-[0.2em] px-3 py-1 mb-5">
+                {s.num}
+              </span>
+              <h2 className="font-serif text-xl md:text-2xl font-bold tracking-tight mb-4 leading-snug text-theme-text">
+                {s.title}
+              </h2>
+              <p className="text-theme-text/70 text-sm md:text-base leading-loose">
+                {s.body}
+              </p>
+            </article>
           ))}
         </div>
 
         {/* Timeline section */}
-        <div className="mt-16 md:mt-32">
-          <div className="mb-12">
-            <h2 className="font-serif text-3xl md:text-4xl font-black tracking-tight">論壇大事紀</h2>
+        <section className="mt-16 md:mt-24">
+          <div className="mb-8 md:mb-10">
+            <div className="flex items-center gap-2 mb-2">
+              <span className="w-2 h-2 rounded-full bg-brand-gold" />
+              <span className="font-display text-[11px] font-bold uppercase tracking-[0.26em] text-brand-gold">
+                Milestones · 1965–2020
+              </span>
+            </div>
+            <h2 className="font-serif text-3xl md:text-4xl font-black tracking-tight">
+              論壇大事紀
+            </h2>
           </div>
 
-          <div className="flex flex-col gap-12">
+          <div className="flex flex-col gap-5 md:gap-6">
             {TIMELINE_ERAS.map((era) => (
-              <div key={era.era} className="grid md:grid-cols-[160px_1fr] gap-6 md:gap-10">
+              <div
+                key={era.era}
+                className="rounded-3xl bg-[#F4F0EA] p-6 sm:p-8 md:p-10 grid md:grid-cols-[170px_1fr] gap-6 md:gap-10"
+              >
                 {/* Era label */}
-                <div className="md:text-right md:pt-1">
-                  <p className="font-serif text-lg font-bold text-theme-text">{era.era}</p>
-                  <p className="font-display text-xs tracking-widest text-brand-red">{era.range}</p>
+                <div className="flex flex-row md:flex-col items-center md:items-start justify-between md:justify-start gap-2">
+                  <p className="font-serif text-xl font-black text-theme-text tracking-tight">
+                    {era.era}
+                  </p>
+                  <span className="inline-flex rounded-full bg-brand-red/10 text-brand-red font-display text-xs font-bold tracking-widest px-3 py-1">
+                    {era.range}
+                  </span>
                 </div>
 
                 {/* Events */}
-                <div className="relative border-l border-theme-text/15 pl-6 flex flex-col gap-8">
+                <div className="relative border-l-2 border-brand-red/20 pl-6 flex flex-col gap-7">
                   {era.events.map((ev) => (
                     <div key={ev.year} className="relative">
-                      {/* dot */}
-                      <span className="absolute -left-[25px] top-[5px] w-3 h-3 rounded-full bg-brand-red ring-4 ring-theme-bg" />
-                      <p className="font-display text-brand-red text-sm tracking-[0.15em] mb-1">{ev.year}</p>
-                      <p className="text-theme-text/65 text-sm leading-loose">{ev.text}</p>
+                      <span className="absolute -left-[31px] top-[5px] w-3 h-3 rounded-full bg-brand-red ring-4 ring-[#F4F0EA]" />
+                      <p className="font-display text-brand-red text-sm font-bold tracking-[0.15em] mb-1.5">
+                        {ev.year}
+                      </p>
+                      <p className="text-theme-text/75 text-sm md:text-[15px] leading-loose">
+                        {ev.text}
+                      </p>
                     </div>
                   ))}
                 </div>
               </div>
             ))}
           </div>
-        </div>
+        </section>
 
-        {/* Bottom tag */}
-        <div className="mt-20 md:mt-28 pt-8 border-t border-theme-text/10 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs text-theme-text/30">
-          <span>財團法人基督教論壇基金會｜統一編號 00965377</span>
-          <span className="font-display tracking-widest uppercase">Est. October 31, 1965</span>
+        {/* Bottom colophon */}
+        <div className="mt-14 md:mt-20 rounded-3xl bg-[#181715] text-white px-6 py-5 sm:px-8 sm:py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <span className="text-xs sm:text-sm text-white/75">
+            財團法人基督教論壇基金會｜統一編號 00965377
+          </span>
+          <span className="inline-flex w-fit rounded-full bg-white/10 text-brand-gold font-display text-[11px] font-bold tracking-[0.2em] uppercase px-3.5 py-1">
+            Est. October 31, 1965
+          </span>
         </div>
       </div>
     </div>

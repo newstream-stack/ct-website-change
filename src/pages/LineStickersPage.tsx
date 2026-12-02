@@ -1,3 +1,5 @@
+import { getSafeExternalUrl } from '../utils/navigation';
+
 const LINE_STORE_URL = 'https://store.line.me/stickershop/author/524175';
 
 const STICKERS = [
@@ -27,41 +29,108 @@ const WHATSAPP_STICKERS = [
 ] as const;
 
 export default function LineStickersPage() {
+  const safeLineStoreUrl = getSafeExternalUrl(LINE_STORE_URL);
+
   return (
-    <div className="pt-[150px] md:pt-40 pb-32 bg-theme-bg text-theme-text min-h-screen">
-      <div className="max-w-6xl mx-auto px-5 md:px-10">
-        <div className="mb-12 md:mb-12">
-          <h1 className="font-serif text-4xl md:text-6xl font-black tracking-tight leading-tight mb-5">論壇LINE貼圖</h1>
-          <p className="text-theme-text/55 text-sm md:text-base leading-relaxed max-w-2xl border-l-2 border-brand-red pl-5">
+    <div className="pt-[150px] md:pt-40 pb-28 md:pb-36 bg-theme-bg text-theme-text min-h-screen">
+      <div className="max-w-6xl mx-auto px-5 sm:px-6 md:px-10">
+        {/* Hero */}
+        <div className="mb-12 md:mb-14">
+          <div className="flex items-center gap-2 mb-3">
+            <span className="w-2 h-2 rounded-full bg-brand-red" />
+            <span className="font-display text-[11px] font-bold uppercase tracking-[0.26em] text-brand-red">
+              Sticker Collection
+            </span>
+          </div>
+          <h1 className="font-serif text-4xl md:text-6xl font-black tracking-tight leading-tight mb-5">
+            論壇LINE貼圖
+          </h1>
+          <p className="text-theme-text/65 text-base md:text-lg leading-relaxed max-w-2xl">
             把祝福、鼓勵與日常的可愛帶進每一段對話。
           </p>
         </div>
 
-        <div className="flex items-center justify-between gap-5 mb-7">
-          <h2 className="font-serif text-2xl md:text-3xl font-bold tracking-wider">《IMPACT》LINE 貼圖</h2>
-          <a href={LINE_STORE_URL} target="_blank" rel="noreferrer" className="shrink-0 bg-brand-red px-4 py-2.5 text-white font-display text-xs font-bold tracking-[0.12em] hover:bg-brand-red/85 transition-colors">
-            點我購買
+        {/* LINE stickers header */}
+        <div className="flex flex-wrap items-end justify-between gap-4 mb-7 md:mb-8">
+          <div>
+            <div className="flex items-center gap-2 mb-1.5">
+              <span className="w-2 h-2 rounded-full bg-brand-teal" />
+              <span className="font-display text-[11px] font-bold uppercase tracking-[0.24em] text-brand-teal">
+                LINE Store
+              </span>
+            </div>
+            <h2 className="font-serif text-2xl md:text-3xl font-black tracking-tight">
+              《IMPACT》LINE 貼圖
+            </h2>
+          </div>
+          <a
+            href={safeLineStoreUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="shrink-0 inline-flex items-center gap-2 rounded-full bg-brand-red hover:bg-theme-text text-white px-6 py-2.5 text-xs font-bold tracking-wider transition-colors"
+          >
+            點我購買 <i className="fas fa-arrow-up-right-from-square text-[10px]" />
           </a>
         </div>
 
+        {/* LINE stickers grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6">
           {STICKERS.map((sticker) => (
-            <a key={sticker.title} href={LINE_STORE_URL} target="_blank" rel="noreferrer" className="group border border-theme-text/10 hover:border-brand-red transition-colors duration-300 bg-theme-text/[0.02]">
-              <div className="aspect-[4/5] overflow-hidden bg-theme-text/5">
-                <img src={sticker.image} alt={sticker.title} loading="lazy" decoding="async" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+            <a
+              key={sticker.title}
+              href={safeLineStoreUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group rounded-3xl bg-[#F4F0EA] hover:bg-[#ECE6DC] overflow-hidden transition-colors"
+            >
+              <div className="aspect-[4/5] overflow-hidden bg-theme-bg/60">
+                <img
+                  src={sticker.image}
+                  alt={sticker.title}
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full h-full object-cover transition-opacity duration-300 group-hover:opacity-90"
+                />
               </div>
-              <p className="p-4 text-sm font-medium leading-relaxed group-hover:text-brand-red transition-colors">{sticker.title}</p>
+              <div className="p-5 flex items-center justify-between gap-3">
+                <p className="text-sm md:text-[15px] font-bold leading-snug text-theme-text group-hover:text-brand-red transition-colors">
+                  {sticker.title}
+                </p>
+                <span className="w-8 h-8 rounded-full bg-theme-bg text-theme-text/60 group-hover:bg-brand-red group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                  <i className="fas fa-arrow-up-right-from-square text-[10px]" />
+                </span>
+              </div>
             </a>
           ))}
         </div>
 
-        <section className="mt-16 md:mt-20 pt-10 border-t border-theme-text/10">
-          <h2 className="font-serif text-2xl md:text-3xl font-bold tracking-wider mb-7">《IMPACT》WhatsApp 貼圖</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+        {/* WhatsApp stickers */}
+        <section className="mt-16 md:mt-24">
+          <div className="mb-7">
+            <div className="flex items-center gap-2 mb-1.5">
+              <span className="w-2 h-2 rounded-full bg-brand-gold" />
+              <span className="font-display text-[11px] font-bold uppercase tracking-[0.24em] text-brand-gold">
+                WhatsApp
+              </span>
+            </div>
+            <h2 className="font-serif text-2xl md:text-3xl font-black tracking-tight">
+              《IMPACT》WhatsApp 貼圖
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
             {WHATSAPP_STICKERS.map(([title, href]) => (
-              <a key={title} href={href} target="_blank" rel="noreferrer" className="group flex items-center justify-between gap-3 border border-theme-text/10 p-4 text-sm hover:border-brand-red hover:text-brand-red transition-colors">
+              <a
+                key={title}
+                href={getSafeExternalUrl(href)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex items-center justify-between gap-3 rounded-2xl bg-[#F4F0EA] hover:bg-[#ECE6DC] p-4 sm:p-5 text-sm font-medium text-theme-text hover:text-brand-red transition-colors"
+              >
                 <span>{title}</span>
-                <i className="fas fa-arrow-up-right-from-square text-[10px] shrink-0" />
+                <span className="w-7 h-7 rounded-full bg-theme-bg text-theme-text/50 group-hover:bg-brand-red group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                  <i className="fas fa-arrow-up-right-from-square text-[10px]" />
+                </span>
               </a>
             ))}
           </div>

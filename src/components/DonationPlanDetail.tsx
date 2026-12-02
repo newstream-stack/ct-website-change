@@ -34,7 +34,7 @@ const DEFAULT_FORM: Omit<DonationFormPayload, 'planId'> = {
 function LoadingScreen() {
   return (
     <div className="w-full h-[100dvh] flex flex-col items-center justify-center bg-theme-bg text-theme-text">
-      <div className="w-12 h-12 border-4 border-theme-text/20 border-t-brand-red rounded-full animate-spin mb-4" />
+      <div className="w-12 h-12 border-4 border-theme-text/15 border-t-brand-red rounded-full animate-spin mb-4" />
       <p className="font-display tracking-widest text-sm text-theme-text/60">載入方案資料中...</p>
     </div>
   );
@@ -42,8 +42,10 @@ function LoadingScreen() {
 
 function StepLabel({ step, label }: { step: string; label: string }) {
   return (
-    <label className="flex items-center gap-2 font-display text-xs md:text-sm font-bold uppercase tracking-[0.2em] mb-4 text-theme-text/60">
-      <span className="w-6 h-6 rounded-full bg-brand-red text-white flex items-center justify-center text-[10px]">{step}</span>
+    <label className="flex items-center gap-2.5 font-display text-xs md:text-sm font-bold uppercase tracking-[0.2em] mb-4 text-theme-text/70">
+      <span className="w-6 h-6 rounded-full bg-brand-red text-white flex items-center justify-center text-[10px] font-bold">
+        {step}
+      </span>
       {label}
     </label>
   );
@@ -64,10 +66,10 @@ function SelectButton({
     <button
       type="button"
       onClick={onClick}
-      className={`border rounded-sm font-bold transition-all duration-300 ${
+      className={`rounded-full font-bold transition-colors duration-200 cursor-pointer ${
         active
-          ? 'border-brand-red bg-brand-red text-white -translate-y-0.5'
-          : 'border-theme-text/20 bg-theme-text/5 text-theme-text hover:bg-theme-text hover:text-theme-bg'
+          ? 'bg-brand-red text-white'
+          : 'bg-[#F4F0EA] text-theme-text hover:bg-[#ECE6DC]'
       } ${className}`}
     >
       {children}
@@ -89,23 +91,32 @@ function PaymentMethodCard({
   icon: ReactNode;
 }) {
   return (
-    <div
+    <button
+      type="button"
       onClick={onClick}
-      className={`border p-4 cursor-pointer rounded-sm flex items-center gap-4 transition-all duration-300 ${
+      className={`w-full text-left p-4 sm:p-5 cursor-pointer rounded-2xl flex items-center gap-4 transition-colors duration-200 ${
         active
-          ? 'border-brand-red bg-brand-red text-white -translate-y-0.5'
-          : 'border-theme-text/20 bg-theme-text/5 hover:bg-theme-text/10'
+          ? 'bg-[#181715] text-white'
+          : 'bg-[#F4F0EA] hover:bg-[#ECE6DC] text-theme-text'
       }`}
     >
-      <div className={`w-5 h-5 rounded-full border-2 flex-shrink-0 flex items-center justify-center transition-colors ${active ? 'border-white' : 'border-theme-text/40'}`}>
-        <div className={`w-2.5 h-2.5 rounded-full bg-white transition-transform duration-300 ${active ? 'scale-100' : 'scale-0'}`} />
+      <div
+        className={`w-5 h-5 rounded-full border-2 shrink-0 flex items-center justify-center transition-colors ${
+          active ? 'border-brand-red' : 'border-theme-text/30'
+        }`}
+      >
+        <div
+          className={`w-2.5 h-2.5 rounded-full bg-brand-red transition-transform duration-200 ${
+            active ? 'scale-100' : 'scale-0'
+          }`}
+        />
       </div>
-      <div className="flex flex-col">
+      <div className="flex flex-col min-w-0">
         <span className={`font-bold ${active ? 'text-white' : 'text-theme-text'}`}>{label}</span>
-        <span className={`text-xs ${active ? 'text-white/70' : 'text-theme-text/50'}`}>{sublabel}</span>
+        <span className={`text-xs ${active ? 'text-white/65' : 'text-theme-text/50'}`}>{sublabel}</span>
       </div>
-      <div className="ml-auto">{icon}</div>
-    </div>
+      <div className="ml-auto shrink-0">{icon}</div>
+    </button>
   );
 }
 
@@ -204,19 +215,21 @@ export default function DonationPlanDetail({ planId }: DonationPlanDetailProps) 
   const presetAmounts = plan.suggestedAmounts?.length ? plan.suggestedAmounts : DEFAULT_PRESET_AMOUNTS;
 
   const inputCls =
-    'w-full bg-theme-text/5 border border-theme-text/20 rounded-sm py-3 px-4 text-base text-theme-text focus:outline-none focus:border-brand-red focus:bg-transparent transition-colors placeholder-theme-text/30';
+    'w-full bg-[#F4F0EA] border border-transparent rounded-xl py-3.5 px-4 text-base text-theme-text focus:outline-none focus:border-brand-red focus:bg-theme-bg transition-colors placeholder-theme-text/35';
 
   // ── View ─────────────────────────────────────────────────────────────────
   return (
     <div className="w-full min-h-[100dvh] md:h-[100dvh] md:overflow-hidden flex flex-col md:flex-row pt-[150px] md:pt-0 bg-theme-bg">
-      
+
       {/* ── Left: Plan Info ─────────────────────────────────────────────── */}
-      <div className="w-full md:w-[45%] h-auto md:h-full flex flex-col bg-theme-bg md:border-r border-theme-text/10 overflow-y-auto hide-scrollbar md:pt-[130px]">
-        <div className="w-full relative flex-shrink-0 overflow-hidden flex items-center justify-center">
-          <img src={plan.imageUrl} alt={plan.title} decoding="async" fetchPriority="high" className="w-full h-auto" />
+      <div className="w-full md:w-[45%] h-auto md:h-full flex flex-col bg-theme-bg md:border-r border-theme-text/8 overflow-y-auto hide-scrollbar md:pt-40">
+        <div className="px-6 md:px-10 lg:px-14 pt-2 shrink-0">
+          <div className="w-full relative overflow-hidden rounded-3xl bg-[#F4F0EA]">
+            <img src={plan.imageUrl} alt={plan.title} decoding="async" fetchPriority="high" className="w-full h-auto" />
+          </div>
         </div>
-        <div className="p-8 md:p-12 lg:p-16 flex flex-col text-theme-text flex-grow">
-          <h1 className="text-3xl md:text-4xl lg:text-[40px] font-serif font-black leading-[1.2] text-theme-text mb-8">
+        <div className="p-6 sm:p-8 md:p-10 lg:p-14 flex flex-col text-theme-text flex-grow">
+          <h1 className="text-3xl md:text-4xl lg:text-[40px] font-serif font-black leading-[1.2] text-theme-text mb-7">
             {plan.title.split('——').map((part, i) => (
               <Fragment key={i}>
                 {part}
@@ -228,11 +241,11 @@ export default function DonationPlanDetail({ planId }: DonationPlanDetailProps) 
           <button
             type="button"
             onClick={scrollToForm}
-            className="md:hidden mb-8 w-full py-3.5 text-sm font-bold tracking-widest bg-brand-red text-white hover:bg-brand-red/90 transition-colors cursor-pointer"
+            className="md:hidden mb-8 w-full py-3.5 rounded-full text-sm font-bold tracking-wider bg-brand-red text-white hover:bg-[#181715] transition-colors cursor-pointer"
           >
             選擇金額並奉獻
           </button>
-          <div className="text-theme-text/80 font-light text-base md:text-lg leading-relaxed md:leading-loose space-y-6 max-w-2xl">
+          <div className="text-theme-text/80 text-base md:text-lg leading-relaxed md:leading-loose space-y-6 max-w-2xl">
             {plan.description.split('\n').map((line, idx) =>
               line.trim() ? <p key={idx}>{line}</p> : null
             )}
@@ -242,7 +255,7 @@ export default function DonationPlanDetail({ planId }: DonationPlanDetailProps) 
 
       {/* 手機底部捷徑：奉獻頁不顯示浮動廣告與奉獻鈕，這裡不會互相疊到 */}
       {!isFormInView && (
-        <div className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-theme-text/15 bg-theme-bg/95 px-5 py-3 flex items-center gap-3">
+        <div className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-theme-text/10 bg-theme-bg/95 px-5 py-3 flex items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="font-display text-[10px] tracking-widest uppercase text-theme-text/45">支持這個方案</p>
             <p className="truncate font-serif text-sm font-bold text-theme-text">{plan.title}</p>
@@ -250,7 +263,7 @@ export default function DonationPlanDetail({ planId }: DonationPlanDetailProps) 
           <button
             type="button"
             onClick={scrollToForm}
-            className="shrink-0 px-5 py-2.5 text-sm font-bold tracking-widest bg-brand-red text-white hover:bg-brand-red/90 transition-colors cursor-pointer"
+            className="shrink-0 rounded-full px-5 py-2.5 text-sm font-bold tracking-wider bg-brand-red text-white hover:bg-[#181715] transition-colors cursor-pointer"
           >
             我要奉獻
           </button>
@@ -258,11 +271,17 @@ export default function DonationPlanDetail({ planId }: DonationPlanDetailProps) 
       )}
 
       {/* ── Right: Donation Form ─────────────────────────────────────────── */}
-      <div id="donation-form" className="w-full md:w-[55%] h-auto md:h-full flex flex-col p-6 pb-24 md:px-16 md:pb-16 md:pt-[130px] lg:px-24 lg:pb-24 overflow-y-auto overflow-x-hidden hide-scrollbar">
+      <div id="donation-form" className="scroll-mt-[120px] md:scroll-mt-0 w-full md:w-[55%] h-auto md:h-full flex flex-col p-6 pb-24 md:px-16 md:pb-16 md:pt-40 lg:px-24 lg:pb-24 overflow-y-auto overflow-x-hidden hide-scrollbar">
         <div className="w-full max-w-xl mx-auto md:mx-0 xl:mr-auto space-y-10 md:space-y-12 pb-10">
           <div>
+            <div className="flex items-center gap-2 mb-2">
+              <span className="w-2 h-2 rounded-full bg-brand-red" />
+              <span className="font-display text-[11px] font-bold uppercase tracking-[0.26em] text-brand-red">
+                Online Giving
+              </span>
+            </div>
             <h2 className="text-3xl md:text-4xl font-serif font-black text-theme-text mb-2">奉獻方案支持</h2>
-            <p className="text-theme-text/60 font-light">請選擇您的奉獻方式與金額，支持我們的事工發展。</p>
+            <p className="text-theme-text/65">請選擇您的奉獻方式與金額，支持我們的事工發展。</p>
           </div>
 
           <form className="space-y-10" onSubmit={handleSubmit}>
@@ -270,11 +289,11 @@ export default function DonationPlanDetail({ planId }: DonationPlanDetailProps) 
             {/* Step 1: Payment Type */}
             <div className="space-y-4">
               <StepLabel step="1" label="捐款頻率" />
-              <div className="grid grid-cols-2 gap-4">
-                <SelectButton active={formData.paymentType === 'one-time'} onClick={() => selectPaymentType('one-time')} className="py-4 md:py-6 font-serif text-xl">
+              <div className="grid grid-cols-2 gap-3.5">
+                <SelectButton active={formData.paymentType === 'one-time'} onClick={() => selectPaymentType('one-time')} className="py-4 md:py-5 font-serif text-lg md:text-xl">
                   單次奉獻
                 </SelectButton>
-                <SelectButton active={formData.paymentType === 'installment'} onClick={() => selectPaymentType('installment')} className="py-4 md:py-6 font-serif text-xl">
+                <SelectButton active={formData.paymentType === 'installment'} onClick={() => selectPaymentType('installment')} className="py-4 md:py-5 font-serif text-lg md:text-xl">
                   定期定額
                 </SelectButton>
               </div>
@@ -283,13 +302,13 @@ export default function DonationPlanDetail({ planId }: DonationPlanDetailProps) 
             {/* Step 2: Amount */}
             <div className="space-y-4">
               <StepLabel step="2" label="選擇金額" />
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 md:gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {presetAmounts.map((amt) => (
                   <SelectButton
                     key={amt}
                     active={formData.amount === amt && !customAmountStr}
                     onClick={() => { updateForm({ amount: amt }); setCustomAmountStr(''); }}
-                    className="py-3 md:py-4 font-display text-lg md:text-xl"
+                    className="py-3 md:py-3.5 font-display text-lg md:text-xl"
                   >
                     {amt}
                   </SelectButton>
@@ -299,7 +318,7 @@ export default function DonationPlanDetail({ planId }: DonationPlanDetailProps) 
               <div className="mt-4 pt-4 border-t border-theme-text/10">
                 <p className="text-theme-text/60 text-sm mb-3">或自行輸入金額 (至少 NT$ 100)</p>
                 <div className="relative group">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 font-display font-bold text-theme-text/40 group-focus-within:text-brand-red transition-colors">NT$</span>
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 font-display font-bold text-theme-text/45 group-focus-within:text-brand-red transition-colors">NT$</span>
                   <input
                     type="number"
                     placeholder="自訂金額"
@@ -310,7 +329,7 @@ export default function DonationPlanDetail({ planId }: DonationPlanDetailProps) 
                       setCustomAmountStr(e.target.value);
                       updateForm({ amount: Number(e.target.value) || 0 });
                     }}
-                    className="w-full bg-theme-text/5 border border-theme-text/20 rounded-sm py-4 pl-14 pr-4 text-lg font-display text-theme-text focus:outline-none focus:border-brand-red focus:bg-transparent transition-colors"
+                    className="w-full bg-[#F4F0EA] border border-transparent rounded-xl py-3.5 pl-14 pr-4 text-base md:text-lg font-display text-theme-text focus:outline-none focus:border-brand-red focus:bg-theme-bg transition-colors placeholder-theme-text/35"
                   />
                 </div>
               </div>
@@ -320,7 +339,7 @@ export default function DonationPlanDetail({ planId }: DonationPlanDetailProps) 
                 <div className="mt-8 pt-4 border-t border-theme-text/10 space-y-6">
                   <div>
                     <StepLabel step="2.1" label="選擇分期期數" />
-                    <div className="grid grid-cols-3 gap-3 md:gap-4">
+                    <div className="grid grid-cols-3 gap-3">
                       {INSTALLMENT_PERIODS.map((period) => (
                         <SelectButton
                           key={period}
@@ -329,7 +348,7 @@ export default function DonationPlanDetail({ planId }: DonationPlanDetailProps) 
                             setPerPeriodDraft(null);
                             updateForm({ installmentPeriod: period });
                           }}
-                          className="py-3 md:py-4 font-display text-lg"
+                          className="py-3 md:py-3.5 font-display text-lg"
                         >
                           {period} 期
                         </SelectButton>
@@ -340,7 +359,7 @@ export default function DonationPlanDetail({ planId }: DonationPlanDetailProps) 
                   <div>
                     <p className="text-theme-text/60 text-sm mb-3">每期扣款金額（可自行調整）</p>
                     <div className="relative group">
-                      <span className="absolute left-4 top-1/2 -translate-y-1/2 font-display font-bold text-theme-text/40 group-focus-within:text-brand-red transition-colors">NT$</span>
+                      <span className="absolute left-4 top-1/2 -translate-y-1/2 font-display font-bold text-theme-text/45 group-focus-within:text-brand-red transition-colors">NT$</span>
                       <input
                         type="number"
                         min="1"
@@ -354,10 +373,10 @@ export default function DonationPlanDetail({ planId }: DonationPlanDetailProps) 
                           }
                         }}
                         onBlur={() => setPerPeriodDraft(null)}
-                        className="w-full bg-theme-text/5 border border-theme-text/20 rounded-sm py-4 pl-14 pr-4 text-lg font-display text-theme-text focus:outline-none focus:border-brand-red focus:bg-transparent transition-colors"
+                        className="w-full bg-[#F4F0EA] border border-transparent rounded-xl py-3.5 pl-14 pr-4 text-base md:text-lg font-display text-theme-text focus:outline-none focus:border-brand-red focus:bg-theme-bg transition-colors"
                       />
                     </div>
-                    <p className="text-theme-text/40 text-xs mt-2">
+                    <p className="text-theme-text/45 text-xs mt-2">
                       總金額：NT$ {formData.amount}（{formData.installmentPeriod} 期）
                     </p>
                   </div>
@@ -368,17 +387,17 @@ export default function DonationPlanDetail({ planId }: DonationPlanDetailProps) 
             {/* Step 3: Payment Method */}
             <div className="space-y-4">
               <StepLabel step="3" label="付款方式" />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <PaymentMethodCard
                   active={formData.paymentMethod === 'credit-card'}
                   onClick={() => updateForm({ paymentMethod: 'credit-card' })}
                   label="信用卡付款"
                   sublabel="Credit Card"
-                  icon={<i className={`fas fa-credit-card text-xl ${formData.paymentMethod === 'credit-card' ? 'text-white' : 'text-theme-text/30'}`} />}
+                  icon={<i className={`fas fa-credit-card text-xl ${formData.paymentMethod === 'credit-card' ? 'text-brand-gold' : 'text-theme-text/35'}`} />}
                 />
                 {formData.paymentType === 'installment' ? (
-                  <div className="border border-theme-text/10 p-4 rounded-sm flex items-center gap-4 opacity-40 cursor-not-allowed select-none">
-                    <div className="w-5 h-5 rounded-full border-2 border-theme-text/30 flex-shrink-0" />
+                  <div className="rounded-2xl bg-[#F4F0EA]/60 p-4 sm:p-5 flex items-center gap-4 opacity-45 cursor-not-allowed select-none">
+                    <div className="w-5 h-5 rounded-full border-2 border-theme-text/30 shrink-0" />
                     <div className="flex flex-col">
                       <span className="font-bold text-theme-text">Line Pay</span>
                       <span className="text-xs text-theme-text/50">定期定額不支援</span>
@@ -402,8 +421,8 @@ export default function DonationPlanDetail({ planId }: DonationPlanDetailProps) 
             {/* Step 4: Donor Info */}
             <div className="space-y-6 pt-8 border-t border-theme-text/10">
               <StepLabel step="4" label="填寫資料" />
-              <div className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-5">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div className="space-y-2">
                     <label className="text-sm font-bold text-theme-text/80">姓名 <span className="text-brand-red">*</span></label>
                     <input type="text" required maxLength={100} autoComplete="name" placeholder="真實姓名" value={formData.donor.name} onChange={(e) => updateDonor('name', e.target.value)} className={inputCls} />
@@ -422,21 +441,25 @@ export default function DonationPlanDetail({ planId }: DonationPlanDetailProps) 
                   <input type="text" required maxLength={300} autoComplete="street-address" placeholder="聯絡地址" value={formData.donor.address} onChange={(e) => updateDonor('address', e.target.value)} className={inputCls} />
                 </div>
                 <div className="space-y-2">
-                  <div className="flex justify-between items-end">
+                  <div className="flex justify-between items-center gap-2">
                     <label className="text-sm font-bold text-theme-text/80">奉獻收據地址 <span className="text-brand-red">*</span></label>
-                    <button type="button" onClick={() => updateReceipt('address', formData.donor.address)} className="text-[12px] font-bold text-brand-red hover:bg-brand-red hover:text-white border border-brand-red/30 px-3 py-1 rounded-sm transition-colors">同聯絡地址</button>
+                    <button type="button" onClick={() => updateReceipt('address', formData.donor.address)} className="rounded-full bg-[#F4F0EA] hover:bg-brand-red text-xs font-bold text-brand-red hover:text-white px-3.5 py-1 transition-colors cursor-pointer">
+                      同聯絡地址
+                    </button>
                   </div>
                   <input type="text" required={formData.receipt.option !== '不需收據'} maxLength={300} placeholder="收據寄送地址" value={formData.receipt.address} onChange={(e) => updateReceipt('address', e.target.value)} className={inputCls} />
                 </div>
                 <div className="space-y-2">
-                  <div className="flex justify-between items-end">
-                    <label className="text-sm font-bold text-theme-text/80">奉獻贈禮寄送地址 <span className="text-xs opacity-60 ml-2 font-normal">(選填)</span></label>
-                    <button type="button" onClick={() => setFormData((prev) => ({ ...prev, gift: { address: prev.donor.address } }))} className="text-[12px] font-bold text-brand-red hover:bg-brand-red hover:text-white border border-brand-red/30 px-3 py-1 rounded-sm transition-colors">同聯絡地址</button>
+                  <div className="flex justify-between items-center gap-2">
+                    <label className="text-sm font-bold text-theme-text/80">奉獻贈禮寄送地址 <span className="text-xs opacity-60 ml-1 font-normal">(選填)</span></label>
+                    <button type="button" onClick={() => setFormData((prev) => ({ ...prev, gift: { address: prev.donor.address } }))} className="rounded-full bg-[#F4F0EA] hover:bg-brand-red text-xs font-bold text-brand-red hover:text-white px-3.5 py-1 transition-colors cursor-pointer">
+                      同聯絡地址
+                    </button>
                   </div>
                   <input type="text" maxLength={300} placeholder="贈禮寄送地址" value={formData.gift.address} onChange={(e) => setFormData((prev) => ({ ...prev, gift: { address: e.target.value } }))} className={inputCls} />
                 </div>
                 <div className="space-y-3 pt-4 border-t border-theme-text/10">
-                  <label className="text-sm font-bold text-theme-text/80">收據寄送選項 <span className="text-brand-red">*</span></label>
+                  <label className="text-sm font-bold text-theme-text/80 block">收據寄送選項 <span className="text-brand-red">*</span></label>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     {RECEIPT_OPTIONS.map((opt) => (
                       <SelectButton key={opt} active={formData.receipt.option === opt} onClick={() => updateReceipt('option', opt)} className="py-3 text-sm md:text-base">
@@ -445,13 +468,13 @@ export default function DonationPlanDetail({ planId }: DonationPlanDetailProps) 
                     ))}
                   </div>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
                   <div className="space-y-2">
-                    <label className="text-sm font-bold text-theme-text/80">收據抬頭 <span className="text-xs opacity-60 ml-2 font-normal">(選填)</span></label>
+                    <label className="text-sm font-bold text-theme-text/80">收據抬頭 <span className="text-xs opacity-60 ml-1 font-normal">(選填)</span></label>
                     <input type="text" maxLength={150} placeholder="收據抬頭" value={formData.receipt.title} onChange={(e) => updateReceipt('title', e.target.value)} className={inputCls} />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm font-bold text-theme-text/80">統一編號 <span className="text-xs opacity-60 ml-2 font-normal">(選填)</span></label>
+                    <label className="text-sm font-bold text-theme-text/80">統一編號 <span className="text-xs opacity-60 ml-1 font-normal">(選填)</span></label>
                     <input type="text" inputMode="numeric" maxLength={8} pattern="[0-9]{8}" placeholder="統一編號" value={formData.receipt.taxId} onChange={(e) => updateReceipt('taxId', e.target.value)} className={inputCls} />
                   </div>
                 </div>
@@ -468,35 +491,53 @@ export default function DonationPlanDetail({ planId }: DonationPlanDetailProps) 
               return (
                 <>
                   {submitMsg && (
-                    <div className={`flex items-center gap-2 text-sm font-bold tracking-wide px-4 py-3 rounded-sm mt-6 ${submitMsg.type === 'success' ? 'bg-green-500/10 border border-green-500/20 text-green-600' : 'bg-red-500/10 border border-red-500/20 text-red-500'}`}>
+                    <div
+                      className={`flex items-center gap-2.5 text-sm font-bold tracking-wide px-5 py-3.5 rounded-2xl mt-6 ${
+                        submitMsg.type === 'success'
+                          ? 'bg-brand-teal/10 text-brand-teal'
+                          : 'bg-brand-red/10 text-brand-red'
+                      }`}
+                    >
                       <i className={`fas ${submitMsg.type === 'success' ? 'fa-circle-check' : 'fa-exclamation-circle'} shrink-0`} />
                       {submitMsg.text}
                     </div>
                   )}
-                  <button type="submit" disabled={isSubmitting} className="w-full py-5 md:py-6 bg-theme-text text-theme-bg font-display font-black text-xl uppercase tracking-[0.2em] hover:bg-brand-red hover:text-white transition-all transform mt-8 rounded-sm flex items-center justify-center gap-3 disabled:opacity-60 disabled:cursor-wait disabled:transform-none">
-                    {isSubmitting ? '處理中…' : '前往結帳'}
-                    <span className="font-sans font-light text-sm opacity-80">{checkoutLabel}</span>
-                    <i className="fas fa-arrow-right ml-2" />
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="w-full px-6 py-4 md:py-5 bg-[#181715] text-white font-display font-bold text-base sm:text-lg uppercase tracking-[0.15em] hover:bg-brand-red transition-colors mt-8 rounded-full flex flex-wrap items-center justify-center gap-x-3 gap-y-1 cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+                  >
+                    <span>{isSubmitting ? '處理中…' : '前往結帳'}</span>
+                    <span className="font-sans font-normal text-xs sm:text-sm tracking-normal opacity-80">{checkoutLabel}</span>
+                    <i className="fas fa-arrow-right text-xs" />
                   </button>
                 </>
               );
             })()}
-            <p className="text-center text-xs text-theme-text/40 mt-4">點擊結帳即表示您同意我們的服務條款與隱私權政策。</p>
+            <p className="text-center text-xs text-theme-text/45 mt-4">點擊結帳即表示您同意我們的服務條款與隱私權政策。</p>
 
             {/* Alternative Payment Methods */}
-            <div className="mt-16 pt-12 border-t border-theme-text/10 space-y-8">
-              <h3 className="text-2xl md:text-3xl font-serif font-black text-theme-text/90">其他付款方式</h3>
+            <div className="mt-16 pt-12 border-t border-theme-text/10 space-y-6">
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="w-2 h-2 rounded-full bg-brand-teal" />
+                  <span className="font-display text-[11px] font-bold uppercase tracking-[0.26em] text-brand-teal">
+                    Offline Channels
+                  </span>
+                </div>
+                <h3 className="text-2xl md:text-3xl font-serif font-black text-theme-text">其他付款方式</h3>
+              </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-10 gap-y-8">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {OFFLINE_PAYMENT_METHODS.map((method) => (
-                  <div key={method.title} className="border-t border-theme-text/15 pt-4">
+                  <div key={method.title} className="rounded-2xl bg-[#F4F0EA] p-5 sm:p-6">
                     <h4 className="font-serif text-lg font-bold text-theme-text mb-3">{method.title}</h4>
                     {/* 固定寬度的 label 欄：欄位窄的時候 label 才不會被壓成直排 */}
                     <dl className="space-y-2">
                       {method.rows.map((row) => (
                         <div key={row.label} className="grid grid-cols-[3rem_1fr] gap-x-3 items-baseline">
-                          <dt className="font-display text-xs font-bold tracking-widest text-theme-text/40 whitespace-nowrap">{row.label}</dt>
-                          <dd className="text-base text-theme-text/80 break-words">{row.value}</dd>
+                          <dt className="font-display text-xs font-bold tracking-widest text-theme-text/45 whitespace-nowrap">{row.label}</dt>
+                          <dd className="text-sm sm:text-base text-theme-text/85 break-words">{row.value}</dd>
                         </div>
                       ))}
                     </dl>
@@ -504,21 +545,21 @@ export default function DonationPlanDetail({ planId }: DonationPlanDetailProps) 
                 ))}
               </div>
 
-              <div className="border border-brand-red/20 bg-brand-red/[0.03] rounded-sm p-5 md:p-6 space-y-3">
-                <p className="font-serif text-base font-bold text-brand-red">匯款後請告知帳號末五碼</p>
-                <ul className="text-sm text-theme-text/70 leading-relaxed space-y-1">
+              <div className="rounded-3xl bg-[#181715] text-white p-6 md:p-7 space-y-3">
+                <p className="font-serif text-base font-bold text-brand-gold">匯款後請告知帳號末五碼</p>
+                <ul className="text-sm text-white/75 leading-relaxed space-y-1">
                   {REMITTANCE_NOTES.map((note) => (
                     <li key={note}>{note}</li>
                   ))}
                 </ul>
-                <dl className="grid grid-cols-[3rem_1fr] gap-x-3 gap-y-2 items-baseline pt-1">
-                  <dt className="font-display text-xs font-bold tracking-widest text-theme-text/40">Tel</dt>
-                  <dd className="text-base text-theme-text/80">{DONATION_CONTACT.tel}</dd>
-                  <dt className="font-display text-xs font-bold tracking-widest text-theme-text/40">Fax</dt>
-                  <dd className="text-base text-theme-text/80">{DONATION_CONTACT.fax}</dd>
-                  <dt className="font-display text-xs font-bold tracking-widest text-theme-text/40">Mail</dt>
-                  <dd className="text-base break-all">
-                    <a href={`mailto:${DONATION_CONTACT.email}`} className="text-brand-red font-bold underline underline-offset-4 hover:text-theme-text transition-colors">
+                <dl className="grid grid-cols-[3rem_1fr] gap-x-3 gap-y-2 items-baseline pt-2 border-t border-white/10">
+                  <dt className="font-display text-xs font-bold tracking-widest text-white/45">Tel</dt>
+                  <dd className="text-sm sm:text-base text-white/90">{DONATION_CONTACT.tel}</dd>
+                  <dt className="font-display text-xs font-bold tracking-widest text-white/45">Fax</dt>
+                  <dd className="text-sm sm:text-base text-white/90">{DONATION_CONTACT.fax}</dd>
+                  <dt className="font-display text-xs font-bold tracking-widest text-white/45">Mail</dt>
+                  <dd className="text-sm sm:text-base break-all">
+                    <a href={`mailto:${DONATION_CONTACT.email}`} className="text-brand-gold font-bold underline underline-offset-4 hover:text-white transition-colors">
                       {DONATION_CONTACT.email}
                     </a>
                   </dd>

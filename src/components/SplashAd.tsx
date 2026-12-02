@@ -34,8 +34,8 @@ function DesktopAd() {
       <rect x="480" y="55" width="262" height="390" rx="4" fill="url(#dgrad)"/>
       <text x="611" y="200" fontFamily="Georgia, serif" fontSize="120" fill="#ffffff" textAnchor="middle" opacity="0.06">十</text>
       <text x="611" y="270" fontFamily="Arial, sans-serif" fontSize="12" fill="#666666" textAnchor="middle">2026.09.20</text>
-      <text x="611" y="295" fontFamily="Georgia, serif" fontSize="17" fill="#8E2D3D" textAnchor="middle" letterSpacing="3">PREMIUM</text>
-      <text x="611" y="318" fontFamily="Georgia, serif" fontSize="17" fill="#8E2D3D" textAnchor="middle" letterSpacing="3">SPONSORSHIP</text>
+      <text x="611" y="295" fontFamily="Georgia, serif" fontSize="17" fill="#8E2D3D" textAnchor="middle" letterSpacing="3">IMPACT</text>
+      <text x="611" y="318" fontFamily="Georgia, serif" fontSize="17" fill="#8E2D3D" textAnchor="middle" letterSpacing="3">SUMMIT</text>
     </svg>
   );
 }
@@ -70,7 +70,7 @@ function MobileAd() {
       <rect x="80" y="548" width="340" height="1" fill="#1e1e1e"/>
       <rect x="80" y="578" width="340" height="52" rx="26" fill="#8E2D3D"/>
       <text x="250" y="610" fontFamily="Arial, sans-serif" fontSize="16" fontWeight="bold" fill="#ffffff" textAnchor="middle">立即報名 →</text>
-      <text x="250" y="690" fontFamily="Arial, sans-serif" fontSize="11" fill="#333333" textAnchor="middle">ct.org.tw｜PREMIUM SPONSORSHIP</text>
+      <text x="250" y="690" fontFamily="Arial, sans-serif" fontSize="11" fill="#333333" textAnchor="middle">ct.org.tw｜IMPACT SUMMIT</text>
     </svg>
   );
 }
@@ -85,6 +85,10 @@ export default function SplashAd({ linkUrl, onClose }: SplashAdProps) {
   }, [onClose]);
 
   useEffect(() => {
+    if (!visible) {
+      document.body.style.overflow = '';
+      return;
+    }
     document.body.style.overflow = 'hidden';
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') close();
@@ -94,7 +98,7 @@ export default function SplashAd({ linkUrl, onClose }: SplashAdProps) {
       document.body.style.overflow = '';
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [close]);
+  }, [visible, close]);
 
   if (!visible) return null;
   const safeLinkUrl = getSafeExternalUrl(linkUrl);
@@ -116,8 +120,8 @@ export default function SplashAd({ linkUrl, onClose }: SplashAdProps) {
     >
       <div
         className="relative flex items-center justify-center
-          w-[92vw] h-[75dvh]
-          md:w-[800px] md:h-[500px]"
+          w-[min(88vw,420px)] max-h-[82dvh] aspect-[2/3]
+          md:w-[min(90vw,800px)] md:h-auto md:aspect-[8/5]"
         onClick={(e) => e.stopPropagation()}
       >
         {safeLinkUrl ? (
@@ -136,7 +140,7 @@ export default function SplashAd({ linkUrl, onClose }: SplashAdProps) {
           onClick={close}
           aria-label="關閉廣告"
           autoFocus
-          className="absolute -top-4 -right-4 w-8 h-8 flex items-center justify-center rounded-full bg-black/80 border border-white/20 text-white hover:bg-black transition-colors text-sm"
+          className="absolute top-2 right-2 md:-top-4 md:-right-4 w-10 h-10 md:w-9 md:h-9 flex items-center justify-center rounded-full bg-black/80 border border-white/25 text-white hover:bg-brand-red transition-colors text-sm cursor-pointer"
         >
           ✕
         </button>

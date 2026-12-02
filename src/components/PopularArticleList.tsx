@@ -11,19 +11,27 @@ export default function PopularArticleList({ items, openArticle, title = '熱門
   if (items.length === 0) return null;
 
   return (
-    <div className="border-t-2 border-theme-text pt-4">
-      <h2 className="font-serif text-base md:text-lg font-bold text-theme-text mb-5 pb-3 border-b border-theme-text/10">
-        {title}
-      </h2>
-      <div className="flex flex-col gap-5">
+    <div className="rounded-3xl bg-[#F4F0EA] p-6 sm:p-7">
+      <div className="mb-5">
+        <div className="flex items-center gap-2 mb-1.5">
+          <span className="w-2 h-2 rounded-full bg-brand-red" />
+          <span className="font-display text-[10px] font-bold uppercase tracking-[0.24em] text-brand-red">
+            Most Read
+          </span>
+        </div>
+        <h2 className="font-serif text-xl font-black tracking-tight text-theme-text">
+          {title}
+        </h2>
+      </div>
+      <div className="flex flex-col gap-2">
         {items.map((news, index) => (
           <button
             type="button"
             key={news.id}
-            className="w-full text-left flex items-start gap-4 cursor-pointer group"
+            className="w-full text-left flex items-start gap-3.5 p-2.5 -mx-2.5 rounded-2xl hover:bg-theme-bg transition-colors cursor-pointer group"
             onClick={() => openArticle(news.id)}
           >
-            <span className="font-serif font-bold text-xl md:text-2xl text-theme-text/25 group-hover:text-brand-red transition-colors leading-none shrink-0 w-7">
+            <span className="font-display font-bold text-lg text-brand-red/70 group-hover:text-brand-red transition-colors leading-none shrink-0 w-7 pt-0.5">
               {String(index + 1).padStart(2, '0')}
             </span>
             <h3 className="font-serif font-bold text-sm md:text-base text-theme-text leading-snug group-hover:text-brand-red transition-colors line-clamp-3">

@@ -17,18 +17,15 @@ export default function StickySidebarAd({ ad }: Props) {
           href={getSafeExternalUrl(ad.link)}
           target="_blank"
           rel="noopener noreferrer"
-          className="group relative block w-[300px] h-[400px] mx-auto overflow-hidden border border-theme-text/10 bg-theme-text/5"
+          className="group relative block w-full max-w-[300px] aspect-[3/4] mx-auto overflow-hidden rounded-3xl bg-[#F4F0EA]"
         >
           <img
             src={image.src}
             loading="lazy"
             decoding="async"
-            className="h-full w-full object-cover"
+            className="h-full w-full object-cover transition-opacity duration-500 group-hover:opacity-90"
             alt={image.alt}
           />
-          <span className="absolute right-3 top-3 z-10 border border-theme-text/20 bg-theme-bg px-2 py-0.5 font-display text-[9px] uppercase tracking-widest text-theme-text/70 transition-colors group-hover:text-theme-text md:right-4 md:top-4 md:text-[10px]">
-            贊助
-          </span>
         </a>
       ))}
     </div>
