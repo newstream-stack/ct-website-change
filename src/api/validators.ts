@@ -44,8 +44,12 @@ export const isColumnist = (value: unknown): value is Columnist => isRecord(valu
   && isString(value.subCategory) && isString(value.latestArticleTitle)
   && isString(value.latestArticleDate) && Number.isInteger(value.latestArticleId);
 
+const YOUTUBE_VIDEO_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
+export const isValidYouTubeVideoId = (value: unknown): value is string =>
+  isString(value) && YOUTUBE_VIDEO_ID_PATTERN.test(value);
+
 export const isFeaturedVideo = (value: unknown): value is FeaturedVideo => isRecord(value)
-  && isString(value.id) && isString(value.title) && isString(value.videoId)
+  && isString(value.id) && isString(value.title) && isValidYouTubeVideoId(value.videoId)
   && isString(value.thumbnail) && isString(value.category) && isString(value.description);
 
 export const isFeaturedAd = (value: unknown): value is FeaturedAd => isRecord(value)

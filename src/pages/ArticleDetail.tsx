@@ -4,7 +4,6 @@ import { getArticle, getArticleContent, getArticleTags, getPopularNews, getRecom
 import { getAd } from '../api/ads';
 import StickySidebarAd from '../components/StickySidebarAd';
 import PopularArticleList from '../components/PopularArticleList';
-import InlineArticleBanner from '../components/InlineArticleBanner';
 import ArticleReaderToolkit from '../components/ArticleReaderToolkit';
 import ArticleReadingProgress from '../components/ArticleReadingProgress';
 import DailyGreetingBar from '../components/DailyGreetingBar';
@@ -27,22 +26,6 @@ const FONT_SIZE_OPTIONS: Array<{ key: ArticleFontSize; label: string; aria: stri
     { key: 'lg', label: 'A+', aria: '較大字級' },
     { key: 'xl', label: 'A++', aria: '特大字級' },
 ];
-
-/**
- * 把文章 HTML 從中間的 <h2> 切成兩半，供內文中段插播廣告使用。
- * 小於兩個 <h2> 的文章不切，廣告改放在內文之後。
- */
-function splitAtMiddleHeading(html: string): [string, string] {
-    const positions = Array.from(html.matchAll(/<h2[\s>]/g), (match) => match.index ?? -1).filter((index) => index > 0);
-    if (positions.length < 2) return [html, ''];
-    return [html.slice(0, positions[Math.floor(positions.length / 2)]), html.slice(positions[Math.floor(positions.length / 2)])];
-}
-
-/** 還沒有真實內文的文章用佔位內文：前兩段之後插播廣告。 */
-function splitAfterSecondParagraph(html: string): [string, string] {
-    const match = html.match(/(.*?<\/p>\s*.*?<\/p>)(.*)/s);
-    return match ? [match[1], match[2]] : [html, ''];
-}
 
 interface ArticleDetailProps {
     articleId: number;
@@ -72,7 +55,7 @@ export default function ArticleDetail({ articleId, openArticle, goToCategory, go
     const { data, error, isLoading, reload } = useAsyncData(
         `article:${articleId}:auth:${isLoggedIn}`,
         async (signal) => {
-            const [article, recommendedNews, popular, content, saved, topAd, inlineAd, sidebarAd] = await Promise.all([
+            const [article, recommendedNews, popular, content, saved, topAd, sidebarAd] = await Promise.all([
                 getArticle(articleId, { signal }),
                 getRecommended(articleId, 4, { signal }),
                 // 側欄是全站熱門排行，跟頁尾「這篇的推薦文章」是不同來源；
@@ -81,17 +64,14 @@ export default function ArticleDetail({ articleId, openArticle, goToCategory, go
                 getArticleContent(articleId, { signal }),
                 getArticleSavedStatus(articleId, isLoggedIn, { signal }).catch(() => false),
                 getAd('infeed', { signal }).catch(() => undefined),
-                getAd('inline', { signal }).catch(() => undefined),
                 getAd('sidebar', { signal }).catch(() => undefined),
             ]);
             if (!article) throw new Error('找不到文章');
             const popularNews = popular.filter((news) => news.id !== articleId).slice(0, 5);
-            // 載入時淨化一次就好，不要每次 render（按收藏、跳 toast）都重跑整篇 DOMPurify
-            const [bodyBefore, bodyAfter] = article.content
-                ? splitAtMiddleHeading(DOMPurify.sanitize(article.content))
-                : splitAfterSecondParagraph(DOMPurify.sanitize(content.part1));
+            // 載入時淨化一次就好，不要每次 render（按收藏、跳 toast）都重跑整篇 DOMPurify，也不做額外 regex 切割
+            const bodyHtml = DOMPurify.sanitize(article.content ?? content.part1);
             const placeholderTail = article.content ? null : DOMPurify.sanitize(content.part2);
-            return { article, recommendedNews, popularNews, bodyBefore, bodyAfter, placeholderTail, saved, topAd, inlineAd, sidebarAd };
+            return { article, recommendedNews, popularNews, bodyHtml, placeholderTail, saved, topAd, sidebarAd };
         },
         null,
     );
@@ -149,10 +129,10 @@ export default function ArticleDetail({ articleId, openArticle, goToCategory, go
     if (error) return <AsyncPageState error={error} onRetry={reload} />;
     if (isLoading || !data) return <AsyncPageState />;
 
-    const { article, recommendedNews, popularNews, bodyBefore, bodyAfter, placeholderTail, topAd, inlineAd, sidebarAd } = data;
+    const { article, recommendedNews, popularNews, bodyHtml, placeholderTail, topAd, sidebarAd } = data;
     const articleTags = getArticleTags(article);
     const isSaved = savedToggle?.source === data ? savedToggle.saved : data.saved;
-    const fullBodyHtml = `${bodyBefore}${bodyAfter}${placeholderTail ?? ''}`;
+    const fullBodyHtml = `${bodyHtml}${placeholderTail ?? ''}`;
     const readingStats = estimateReadingTime(article, fullBodyHtml);
     const fontSizeClass = fontSize === 'lg' ? 'article-font-lg' : fontSize === 'xl' ? 'article-font-xl' : '';
 
@@ -160,10 +140,10 @@ export default function ArticleDetail({ articleId, openArticle, goToCategory, go
         const url = encodeURIComponent(window.location.href);
         switch (type) {
             case 'fb':
-                window.open(`https://www.facebook.com/sharer/sharer.php?u=${url}`, '_blank', 'width=600,height=400');
+                window.open(`https://www.facebook.com/sharer/sharer.php?u=${url}`, '_blank', 'noopener,noreferrer,width=600,height=400');
                 break;
             case 'lin':
-                window.open(`https://social-plugins.line.me/lineit/share?url=${url}`, '_blank', 'width=600,height=400');
+                window.open(`https://social-plugins.line.me/lineit/share?url=${url}`, '_blank', 'noopener,noreferrer,width=600,height=400');
                 break;
             case 'ig':
                 // 非 HTTPS 或使用者拒絕權限時 clipboard 會 reject，別報「已複製」騙人
@@ -349,9 +329,7 @@ export default function ArticleDetail({ articleId, openArticle, goToCategory, go
                         )}
 
                         <div ref={articleBodyRef}>
-                            <div className="article-prose" dangerouslySetInnerHTML={{ __html: bodyBefore }} />
-                            {inlineAd && <InlineArticleBanner ad={inlineAd} />}
-                            {bodyAfter && <div className="article-prose" dangerouslySetInnerHTML={{ __html: bodyAfter }} />}
+                            <div className="article-prose" dangerouslySetInnerHTML={{ __html: bodyHtml }} />
 
                             {placeholderTail !== null && (
                                 <>

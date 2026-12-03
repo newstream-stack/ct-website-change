@@ -392,7 +392,7 @@ export default function HomeAccordion({ openArticle }: HomeAccordionProps) {
                       key={`${video.videoId}-${videoCarouselIndex}`}
                       ref={videoRef}
                       className="absolute inset-0 w-full h-[120%] -translate-y-[10%] scale-110 pointer-events-none"
-                      src={`https://www.youtube.com/embed/${video.videoId}?enablejsapi=1&autoplay=1&mute=1&controls=0&rel=0&playsinline=1`}
+                      src={`https://www.youtube.com/embed/${encodeURIComponent(video.videoId)}?enablejsapi=1&autoplay=1&mute=1&controls=0&rel=0&playsinline=1`}
                       title={video.title}
                       frameBorder="0"
                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"

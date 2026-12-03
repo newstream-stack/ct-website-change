@@ -251,7 +251,7 @@ function VideoTheaterSection({ videos }: { videos: FeaturedVideo[] }) {
               <iframe
                 key={activeVideo.videoId}
                 className="absolute inset-0 w-full h-full"
-                src={`https://www.youtube.com/embed/${activeVideo.videoId}?autoplay=1&rel=0&playsinline=1`}
+                src={`https://www.youtube.com/embed/${encodeURIComponent(activeVideo.videoId)}?autoplay=1&rel=0&playsinline=1`}
                 title={activeVideo.title}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowFullScreen

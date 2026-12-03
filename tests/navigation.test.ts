@@ -16,3 +16,14 @@ test('optional external links become inert when unsafe', () => {
   assert.equal(getSafeExternalUrl('javascript:alert(1)', 'https://example.com'), undefined);
   assert.equal(getSafeExternalUrl('https://safe.example/path', 'https://example.com'), 'https://safe.example/path');
 });
+
+test('production redirects can enforce https-only URLs', () => {
+  assert.equal(
+    toSafeExternalUrl('https://pay.example/session', 'https://example.com', { requireHttps: true }),
+    'https://pay.example/session',
+  );
+  assert.throws(
+    () => toSafeExternalUrl('http://pay.example/session', 'https://example.com', { requireHttps: true }),
+    /不安全/,
+  );
+});

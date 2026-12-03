@@ -5,6 +5,7 @@ import {
   isCreateOrderResponse,
   isEpaperIssue,
   isEpaperIssueSummaries,
+  isFeaturedVideo,
   isNewsItem,
   isPaymentStatusResponse,
 } from '../src/api/validators.ts';
@@ -95,4 +96,19 @@ test('epaper issue summaries validator enforces positive issue numbers', () => {
   assert.equal(isEpaperIssueSummaries([{ issueNumber: 4868, dateLabel: '第 4868 期' }]), true);
   assert.equal(isEpaperIssueSummaries([{ issueNumber: 0, dateLabel: '第 0 期' }]), false);
   assert.equal(isEpaperIssueSummaries([{ issueNumber: 4868 }]), false);
+});
+
+test('featured video validator enforces 11-character YouTube video IDs', () => {
+  const validVideo = {
+    id: 'v1',
+    title: '見證影片',
+    videoId: '2IvNbOhBPwA',
+    thumbnail: 'https://example.com/thumb.jpg',
+    category: '影片專區',
+    description: '說明',
+  };
+  assert.equal(isFeaturedVideo(validVideo), true);
+  assert.equal(isFeaturedVideo({ ...validVideo, videoId: '2IvNbOhBPwA?autoplay=1' }), false);
+  assert.equal(isFeaturedVideo({ ...validVideo, videoId: '../evil' }), false);
+  assert.equal(isFeaturedVideo({ ...validVideo, videoId: 'short' }), false);
 });
