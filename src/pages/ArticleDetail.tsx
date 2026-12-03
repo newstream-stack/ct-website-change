@@ -69,7 +69,7 @@ export default function ArticleDetail({ articleId, openArticle, goToCategory, go
             if (!article) throw new Error('找不到文章');
             const popularNews = popular.filter((news) => news.id !== articleId).slice(0, 5);
             // 載入時淨化一次就好，不要每次 render（按收藏、跳 toast）都重跑整篇 DOMPurify，也不做額外 regex 切割
-            const bodyHtml = DOMPurify.sanitize(article.content ?? content.part1);
+            const bodyHtml = DOMPurify.sanitize(article.content || content.part1);
             const placeholderTail = article.content ? null : DOMPurify.sanitize(content.part2);
             return { article, recommendedNews, popularNews, bodyHtml, placeholderTail, saved, topAd, sidebarAd };
         },
