@@ -8,6 +8,7 @@ import type { Member } from '../types/member';
 import type { Order } from '../types';
 import { getSafeExternalUrl, redirectToExternalUrl } from '../utils/navigation';
 import AsyncPageState from '../components/AsyncPageState';
+import { ENABLE_SHOP } from '../config/features';
 import { useAsyncData } from '../hooks/useAsyncData';
 
 interface MemberDashboardProps {
@@ -16,7 +17,7 @@ interface MemberDashboardProps {
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
-const TABS = [
+const ALL_TABS = [
   { id: 'overview',      name: '總覽 Overview',          icon: 'fas fa-home' },
   { id: 'subscription',  name: '我的訂閱 My Plan',        icon: 'fas fa-crown' },
   { id: 'saved',         name: '收藏文章 Saved',           icon: 'far fa-bookmark' },
@@ -25,7 +26,9 @@ const TABS = [
   { id: 'settings',      name: '帳號設定 Settings',        icon: 'fas fa-cog' },
 ] as const;
 
-type TabId = typeof TABS[number]['id'];
+type TabId = typeof ALL_TABS[number]['id'];
+
+const TABS = ENABLE_SHOP ? ALL_TABS : ALL_TABS.filter((tab) => tab.id !== 'orders');
 
 type DashboardStat = {
   value: number;
@@ -411,7 +414,9 @@ export default function MemberDashboard({ goToCategory }: MemberDashboardProps) 
   const dashboardStats: DashboardStat[] = [
     { value: savedArticles.length, label: '收藏文章', tab: 'saved' },
     { value: stats.donationCount, label: '奉獻紀錄', tab: 'donations' },
-    { value: orders.reduce((acc, o) => acc + o.items.reduce((sum, item) => sum + item.quantity, 0), 0), label: '已購商品', tab: 'orders' },
+    ...(ENABLE_SHOP
+      ? [{ value: orders.reduce((acc, o) => acc + o.items.reduce((sum, item) => sum + item.quantity, 0), 0), label: '已購商品', tab: 'orders' as const }]
+      : []),
   ];
   const displayedSavedArticles = savedSortDirection === 'newest' ? savedArticles : [...savedArticles].reverse();
 

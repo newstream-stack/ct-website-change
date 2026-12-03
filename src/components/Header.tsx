@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { NEWS_CATEGORIES } from '../api/news';
+import { ENABLE_SHOP } from '../config/features';
 import { CartItem } from '../types';
 import { CT_FORUM_SUBCATEGORIES } from '../data/forumSubCategories';
 
@@ -84,13 +85,15 @@ export default function Header({
         <div className="flex items-center gap-0.5 sm:gap-1.5 md:gap-3 pointer-events-auto whitespace-nowrap">
           {/* Desktop Primary Links & Donate Pill */}
           <div className="hidden md:flex items-center gap-1 lg:gap-2 font-sans font-bold text-xs lg:text-sm tracking-wide text-white/90">
-            <button
-              type="button"
-              onClick={() => goToCategory('信仰好物')}
-              className="rounded-full px-3.5 py-1.5 hover:bg-white/15 hover:text-white transition-colors cursor-pointer"
-            >
-              信仰好物
-            </button>
+            {ENABLE_SHOP && (
+              <button
+                type="button"
+                onClick={() => goToCategory('信仰好物')}
+                className="rounded-full px-3.5 py-1.5 hover:bg-white/15 hover:text-white transition-colors cursor-pointer"
+              >
+                信仰好物
+              </button>
+            )}
             <button
               type="button"
               onClick={() => goToCategory('全版閱讀')}
@@ -153,20 +156,22 @@ export default function Header({
           )}
 
           {/* Cart Button */}
-          <button
-            type="button"
-            className="rounded-full hover:bg-white/15 text-white/90 hover:text-white transition-colors flex items-center justify-center w-10 h-10 md:w-9 md:h-9 relative cursor-pointer active:scale-95"
-            onClick={onOpenCart}
-            title="購物車"
-            aria-label="購物車"
-          >
-            <i className="fas fa-shopping-bag text-base md:text-sm" />
-            {cartCount > 0 && (
-              <span className="absolute top-0.5 right-0.5 bg-white text-brand-red text-[9px] font-sans font-black min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center border border-brand-red">
-                {cartCount}
-              </span>
-            )}
-          </button>
+          {ENABLE_SHOP && (
+            <button
+              type="button"
+              className="rounded-full hover:bg-white/15 text-white/90 hover:text-white transition-colors flex items-center justify-center w-10 h-10 md:w-9 md:h-9 relative cursor-pointer active:scale-95"
+              onClick={onOpenCart}
+              title="購物車"
+              aria-label="購物車"
+            >
+              <i className="fas fa-shopping-bag text-base md:text-sm" />
+              {cartCount > 0 && (
+                <span className="absolute top-0.5 right-0.5 bg-white text-brand-red text-[9px] font-sans font-black min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center border border-brand-red">
+                  {cartCount}
+                </span>
+              )}
+            </button>
+          )}
 
           {/* Search Button */}
           <button
@@ -210,14 +215,16 @@ export default function Header({
                     手風琴
                   </span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => { goToCategory('信仰好物'); setMobileMenuOpen(false); }}
-                  className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold text-left hover:bg-[#F4F0EA] hover:text-brand-red transition-colors cursor-pointer"
-                >
-                  <i className="fas fa-gift w-4 text-theme-text/50" />
-                  信仰好物
-                </button>
+                {ENABLE_SHOP && (
+                  <button
+                    type="button"
+                    onClick={() => { goToCategory('信仰好物'); setMobileMenuOpen(false); }}
+                    className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold text-left hover:bg-[#F4F0EA] hover:text-brand-red transition-colors cursor-pointer"
+                  >
+                    <i className="fas fa-gift w-4 text-theme-text/50" />
+                    信仰好物
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => { goToCategory('全版閱讀'); setMobileMenuOpen(false); }}

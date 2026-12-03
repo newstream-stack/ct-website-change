@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { searchNews } from '../api/news';
 import { getProducts, searchProducts } from '../api/products';
 import { searchKnowledgeBase } from '../api/knowledgeBase';
+import { ENABLE_SHOP } from '../config/features';
 import { NewsItem, Product } from '../types';
 import type { KnowledgeArticle } from '../types/knowledgeBase';
 import { ARCHIVE_YEARS, EARLIEST_ARCHIVE_YEAR, LATEST_ARCHIVE_YEAR } from '../mocks/knowledgeBase';
@@ -18,7 +19,9 @@ interface SearchModalProps {
   goToCategory: (cat: string, options?: { register?: boolean }) => void;
 }
 
-const POPULAR_KEYWORDS = ['基督教', '十字架', '讀經', '奉獻', '論壇報', '杯', '手環'];
+const POPULAR_KEYWORDS = ENABLE_SHOP
+  ? ['基督教', '十字架', '讀經', '奉獻', '論壇報', '杯', '手環']
+  : ['基督教', '十字架', '讀經', '奉獻', '論壇報'];
 
 type SearchScope = 'news' | 'knowledge';
 
@@ -176,7 +179,15 @@ export default function SearchModal({
           <input
             ref={inputRef}
             type="text"
-            placeholder={scope === 'news' ? '搜尋文章、新聞或信仰好物...' : '搜尋信仰知識庫或信仰好物...'}
+            placeholder={
+              scope === 'news'
+                ? ENABLE_SHOP
+                  ? '搜尋文章、新聞或信仰好物...'
+                  : '搜尋文章、新聞...'
+                : ENABLE_SHOP
+                  ? '搜尋信仰知識庫或信仰好物...'
+                  : '搜尋信仰知識庫...'
+            }
             value={query}
             maxLength={200}
             onChange={(e) => setQuery(e.target.value)}
@@ -275,39 +286,41 @@ export default function SearchModal({
               </div>
 
               {/* Default Featured Goods */}
-              <div className="space-y-4 text-left mt-2 border-t border-theme-text/10 pt-8">
-                <div className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-brand-gold" />
-                  <h4 className="text-[11px] font-display font-bold uppercase tracking-[0.22em] text-theme-text/50">精選信仰好物 Featured Goods</h4>
+              {ENABLE_SHOP && (
+                <div className="space-y-4 text-left mt-2 border-t border-theme-text/10 pt-8">
+                  <div className="flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-brand-gold" />
+                    <h4 className="text-[11px] font-display font-bold uppercase tracking-[0.22em] text-theme-text/50">精選信仰好物 Featured Goods</h4>
+                  </div>
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                    {featuredProducts.map((product) => (
+                      <button
+                        type="button"
+                        key={product.id}
+                        onClick={() => handleProductClick(product.id)}
+                        className="w-full text-left bg-[#F4F0EA] hover:bg-[#ECE6DC] border border-theme-text/[0.06] rounded-2xl overflow-hidden transition-colors duration-300 cursor-pointer group flex flex-col h-full"
+                      >
+                        <div className="h-28 overflow-hidden bg-theme-text/5 relative">
+                          <img
+                            src={product.imageUrl}
+                            alt={product.name}
+                            loading="lazy"
+                            decoding="async"
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <div className="p-3.5 flex flex-col flex-grow">
+                          <h5 className="font-serif font-bold text-xs sm:text-sm text-theme-text line-clamp-1 group-hover:text-brand-red transition-colors">{product.name}</h5>
+                          <p className="text-[10px] text-theme-text/45 mt-0.5 line-clamp-1">{product.englishName}</p>
+                          <span className="text-xs font-display font-bold text-brand-red mt-2 block">NT$ {product.price.toLocaleString()}</span>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                  {featuredProducts.map((product) => (
-                    <button
-                      type="button"
-                      key={product.id}
-                      onClick={() => handleProductClick(product.id)}
-                      className="w-full text-left bg-[#F4F0EA] hover:bg-[#ECE6DC] border border-theme-text/[0.06] rounded-2xl overflow-hidden transition-colors duration-300 cursor-pointer group flex flex-col h-full"
-                    >
-                      <div className="h-28 overflow-hidden bg-theme-text/5 relative">
-                        <img
-                          src={product.imageUrl}
-                          alt={product.name}
-                          loading="lazy"
-                          decoding="async"
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                      <div className="p-3.5 flex flex-col flex-grow">
-                        <h5 className="font-serif font-bold text-xs sm:text-sm text-theme-text line-clamp-1 group-hover:text-brand-red transition-colors">{product.name}</h5>
-                        <p className="text-[10px] text-theme-text/45 mt-0.5 line-clamp-1">{product.englishName}</p>
-                        <span className="text-xs font-display font-bold text-brand-red mt-2 block">NT$ {product.price.toLocaleString()}</span>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </div>
+              )}
             </div>
-          ) : articleResults.length === 0 && knowledgeResults.length === 0 && productResults.length === 0 ? (
+          ) : articleResults.length === 0 && knowledgeResults.length === 0 && (!ENABLE_SHOP || productResults.length === 0) ? (
             /* No Results Found */
             <div className="flex flex-col items-center justify-center py-20 text-center">
               <div className="w-16 h-16 rounded-full bg-[#F4F0EA] flex items-center justify-center border border-theme-text/[0.08] text-theme-text/35 mb-6">
@@ -320,7 +333,7 @@ export default function SearchModal({
             </div>
           ) : (
             /* Search Results Display Split Columns */
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 mt-4 text-left">
+            <div className={`grid grid-cols-1 ${ENABLE_SHOP ? 'md:grid-cols-2' : ''} gap-8 md:gap-12 mt-4 text-left`}>
               {/* Articles / Knowledge Base (Left Column) */}
               {scope === 'news' ? (
                 <div className="space-y-4">
@@ -398,50 +411,52 @@ export default function SearchModal({
               )}
 
               {/* Products (Right Column) */}
-              <div className="space-y-4">
-                <div className="flex items-center gap-2 border-b border-theme-text/10 pb-2.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-brand-teal" />
-                  <h4 className="text-[11px] font-display font-bold uppercase tracking-[0.22em] text-theme-text/50">信仰好物 Goods ({productResults.length})</h4>
-                </div>
-                {productResults.length === 0 ? (
-                  <p className="text-sm text-theme-text/45 py-4 italic">無相關商品</p>
-                ) : (
-                  <div className="flex flex-col gap-3">
-                    {productResults.map((product) => (
-                      <button
-                        type="button"
-                        key={product.id}
-                        onClick={() => handleProductClick(product.id)}
-                        className="w-full text-left flex gap-4 p-3 rounded-2xl border border-theme-text/[0.06] bg-[#F4F0EA] hover:bg-[#ECE6DC] transition-colors duration-300 cursor-pointer group"
-                      >
-                        <div className="w-16 h-20 bg-theme-bg border border-theme-text/[0.08] rounded-xl overflow-hidden flex-shrink-0 relative">
-                          <img
-                            src={product.imageUrl}
-                            alt={product.name}
-                            loading="lazy"
-                            decoding="async"
-                            className="w-full h-full object-cover"
-                          />
-                        </div>
-                        <div className="flex-1 flex flex-col justify-center min-w-0">
-                          <h5 className="font-serif font-bold text-sm text-theme-text group-hover:text-brand-red transition-colors line-clamp-1 leading-snug">
-                            {product.name}
-                          </h5>
-                          <p className="text-[10px] text-theme-text/45 mt-0.5 uppercase tracking-wide font-sans line-clamp-1">
-                            {product.englishName}
-                          </p>
-                          <span className="font-display font-black text-brand-red text-xs mt-2 block">
-                            NT$ {product.price.toLocaleString()}
-                          </span>
-                        </div>
-                        <div className="flex items-center pr-2 text-theme-text/25 group-hover:text-brand-red transition-colors">
-                          <i className="fas fa-chevron-right text-xs" />
-                        </div>
-                      </button>
-                    ))}
+              {ENABLE_SHOP && (
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2 border-b border-theme-text/10 pb-2.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-brand-teal" />
+                    <h4 className="text-[11px] font-display font-bold uppercase tracking-[0.22em] text-theme-text/50">信仰好物 Goods ({productResults.length})</h4>
                   </div>
-                )}
-              </div>
+                  {productResults.length === 0 ? (
+                    <p className="text-sm text-theme-text/45 py-4 italic">無相關商品</p>
+                  ) : (
+                    <div className="flex flex-col gap-3">
+                      {productResults.map((product) => (
+                        <button
+                          type="button"
+                          key={product.id}
+                          onClick={() => handleProductClick(product.id)}
+                          className="w-full text-left flex gap-4 p-3 rounded-2xl border border-theme-text/[0.06] bg-[#F4F0EA] hover:bg-[#ECE6DC] transition-colors duration-300 cursor-pointer group"
+                        >
+                          <div className="w-16 h-20 bg-theme-bg border border-theme-text/[0.08] rounded-xl overflow-hidden flex-shrink-0 relative">
+                            <img
+                              src={product.imageUrl}
+                              alt={product.name}
+                              loading="lazy"
+                              decoding="async"
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                          <div className="flex-1 flex flex-col justify-center min-w-0">
+                            <h5 className="font-serif font-bold text-sm text-theme-text group-hover:text-brand-red transition-colors line-clamp-1 leading-snug">
+                              {product.name}
+                            </h5>
+                            <p className="text-[10px] text-theme-text/45 mt-0.5 uppercase tracking-wide font-sans line-clamp-1">
+                              {product.englishName}
+                            </p>
+                            <span className="font-display font-black text-brand-red text-xs mt-2 block">
+                              NT$ {product.price.toLocaleString()}
+                            </span>
+                          </div>
+                          <div className="flex items-center pr-2 text-theme-text/25 group-hover:text-brand-red transition-colors">
+                            <i className="fas fa-chevron-right text-xs" />
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>
